@@ -232,6 +232,9 @@ describe('logins in an agent’s own home', () => {
     expect(rows().map((r) => [...r.cells].map((x) => x.textContent!.trim()))).toEqual([['Helper', 'Logged in: no'], ['Writer', 'Logged in: yes']]);
     expect(rows()[0].querySelector('button')?.getAttribute('aria-label')).toBe('Copy login command for Helper (Codex) on mac');
     expect(rows()[1].querySelector('button')?.getAttribute('aria-label')).toBe('Copy login command for Writer (Codex) on mac');
+    // The title an agent's page has too.
+    expect([...container.querySelectorAll('.info-panel h2')].map((h) => h.textContent)).toContain('Logins');
+    expect(container.textContent).not.toContain('Agent homes');
     expect(container.textContent).not.toContain(line);
     await click(container.querySelector('.rn-machines [data-runner="box"]'));
     expect(rows()).toHaveLength(1);
@@ -291,7 +294,7 @@ describe('logins in an agent’s own home', () => {
     await click(container.querySelector('.rn-machines [data-runner="mac"]'));
     expect(container.querySelector('.info-panel')).not.toBeNull();
     expect(rows()).toEqual([]);
-    expect(container.querySelector('.info-panel')?.textContent).not.toContain('Agent homes');
+    expect(container.querySelector('.info-panel')?.textContent).not.toContain('Logins');
   });
 
   it.each(pages)('shows the API error instead of an empty machine list when the first read fails on %s', async (path) => {

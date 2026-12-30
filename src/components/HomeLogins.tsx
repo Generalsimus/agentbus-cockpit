@@ -19,7 +19,7 @@ type Props =
 // left out.
 export const HomeLogins: React.FC<Props> = (props) => {
   const byMachine = 'agent' in props;
-  const title = byMachine ? 'Logins' : 'Agent homes';
+  const title = 'Logins';
   const machines = byMachine ? props.machines : undefined;
   const homes = byMachine
     ? []
