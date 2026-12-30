@@ -94,6 +94,21 @@ it.each(['', 'direct', 'copy', undefined] as const)('no list or page of agents s
   for (const c of [narrow.container, container]) expect(c.innerHTML).not.toMatch(/Direct\b|Copy ·|Follows the workspace|>Mode</);
 });
 
+it("nothing on an agent's row, hover or page tells whose setup it uses", async () => {
+  const seen: string[] = [];
+  for (const home of ['person', 'agent'] as const) {
+    window.history.replaceState(null, '', '/agents#codex');
+    // The same login, so only the home differs.
+    const { container } = await render(<AgentsPage agents={[{ ...UPGRADED, mode: 'direct', home, login: 'machine' }]} foot={{ nav: {} } as never} />);
+    expect(container.querySelector('.info-panel')).not.toBeNull();
+    expect(container.innerHTML).not.toMatch(/setup/i);
+    seen.push(container.innerHTML);
+    unmountAll();
+    window.history.replaceState(null, '', '/');
+  }
+  expect(seen[0]).toBe(seen[1]);
+});
+
 // Shows the key's lines as text, types text there if given, and answers with it.
 const shown = () => q<HTMLTextAreaElement>('[name="lines"]')!.value;
 const typeLines = async (text: string) => {
