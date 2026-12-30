@@ -1,6 +1,6 @@
 import type { RunnerInfo } from '../types';
 
-// The words for why a login, or a folder's report, is unknown.
+// The words for why a login is unknown.
 const REASON: Record<string, string> = {
   not_reported: 'not reported yet',
   stale: 'stale',

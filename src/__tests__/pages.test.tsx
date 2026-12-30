@@ -233,23 +233,13 @@ describe('the picked machine', () => {
     expect(side().textContent).toContain('not reported yet');
   });
 
-  it('shows each folder on the machine and when it was last used, and not how it would be copied', async () => {
-    const folders = [
-      { ref: 'fld_0000000000000001', name: 'app', machine: 'con_8a7b6c5d4e3f2a10', method: 'clone', fallback: 'copy', reason: 'stale', used: new Date(Date.now() - 5 * 60_000).toISOString(), missing: false },
-      { ref: 'fld_0000000000000002', name: 'web', machine: 'con_8a7b6c5d4e3f2a10', missing: false },
-      { ref: 'fld_0000000000000003', name: 'elsewhere', machine: 'con_0000000000000009', method: 'overlay', missing: false },
-      { ref: 'fld_0000000000000004', name: 'gone', machine: 'con_8a7b6c5d4e3f2a10', method: 'clone', fallback: 'copy', used: new Date(Date.now() - 5 * 60_000).toISOString(), missing: true },
-    ];
-    const r = await render(<MachinesView runners={[{ ...full, id: 'con_8a7b6c5d4e3f2a10' }]} error={null} folders={folders} />);
-    expect([...r.container.querySelectorAll('.rn-folders thead th')].map((x) => x.textContent)).toEqual(['Folder', 'Last used']);
-    const rows = [...r.container.querySelectorAll('.rn-folders tbody tr')];
-    expect(rows.map((x) => x.getAttribute('data-folder'))).toEqual(['fld_0000000000000001', 'fld_0000000000000002', 'fld_0000000000000004']);
-    expect(rows[0].textContent).not.toMatch(/clone|copy|stale/);
-    expect(rows[0].textContent).toContain('5 min ago');
-    expect(rows[1].querySelector('td.t')!.textContent).toBe('—');
-    // A missing folder says so, with no remove control.
-    expect(rows[2].children[0].textContent).toBe('gone · folder missing');
-    expect(rows[2].querySelector('button')).toBeNull();
+  it('lists no folders of a machine: they show where a session is started', async () => {
+    const folders = [{ ref: 'fld_0000000000000001', name: 'shop-front', machine: full.id, used: new Date().toISOString() }];
+    const r = await render(<MachinesView runners={[{ ...full, folders }]} error={null} />);
+    const side = r.container.querySelector('.info-panel')!;
+    expect(side.textContent).toContain('CLIs');
+    expect(side.textContent).not.toMatch(/folder|shop-front/i);
+    expect(side.querySelector('[data-folder], [aria-label="Folders"]')).toBeNull();
   });
 
   it('leaves a missing folder out of New session', async () => {

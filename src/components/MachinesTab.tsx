@@ -15,7 +15,6 @@ import { MachineIcon, Status } from './Icons';
 import { Notice, WithCode } from './Notice';
 import { Row, RowAction, Rows } from './Row';
 import { cantCheck, ineligibleWords, loginOf } from './SignInDot';
-import { FolderInfo } from '../data/folders';
 import { machineName, reasonWords } from '../data/machines';
 import { harnessName, LOADING, STATE } from '../words';
 
@@ -43,8 +42,6 @@ export interface MachinesProps extends RunnersState {
   // PUT /api/v0/runners/{id}/turns-at-once. Undefined: the number is shown,
   // not edited.
   setTurnsAtOnce?: (id: string, n: number | null) => Promise<unknown>;
-  // The folders each machine holds, as the service lists them.
-  folders?: FolderInfo[];
 }
 
 const Sep = () => <span className="sep">·</span>;
@@ -57,15 +54,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function useMachines(m: MachinesProps | undefined): { list: React.ReactNode; detail: React.ReactNode; queue: React.ReactNode } {
   const [picked, setPicked] = useState<string | null>(null);
   if (!m) return { list: null, detail: null, queue: null };
-  const { runners, error, pending, reload, actions, folders, queue, setTurnsAtOnce } = m;
+  const { runners, error, pending, reload, actions, queue, setTurnsAtOnce } = m;
   const waiting = pending ?? [];
   // Nothing is shown until one is picked, and nothing once it left the list.
   const shownPending = waiting.find((p) => p.id === picked);
   const shown = runners?.find((r) => r.id === picked);
   const pick = (id: string) => setPicked((x) => (x === id ? null : id));
   const close = () => setPicked(null);
-  const foldersOf = (r: RunnerInfo): FolderInfo[] =>
-    (folders ?? []).filter((f) => f.machine === r.id);
   const after = () => {
     setPicked(null);
     reload?.();
@@ -92,7 +87,6 @@ export function useMachines(m: MachinesProps | undefined): { list: React.ReactNo
       agents={m.agents}
       loginsUnconfirmed={error !== null}
       onClose={close}
-      folders={foldersOf(shown)}
     />
   ) : null;
   return { list, detail, queue: <Queue queue={queue} runners={runners} /> };
@@ -405,8 +399,7 @@ const RunnerDetail: React.FC<{
   agents?: SavedAgent[];
   loginsUnconfirmed: boolean;
   onClose: () => void;
-  folders: FolderInfo[];
-}> = ({ r, agents, loginsUnconfirmed, onClose, folders }) => {
+}> = ({ r, agents, loginsUnconfirmed, onClose }) => {
   return (
     <InfoPanel title={r.name} status={<MachineStatus r={r} />} sub="machine" onClose={onClose}>
     <div className="rn-detail" data-runner={r.id}>
@@ -465,29 +458,6 @@ const RunnerDetail: React.FC<{
           ]}
         />
       </InfoPart>
-      {folders.length > 0 && (
-        <InfoPart title="Folders">
-          <table className="grid rn-folders" aria-label="Folders">
-            <thead>
-              <tr>
-                <th>Folder</th>
-                <th>Last used</th>
-              </tr>
-            </thead>
-            <tbody>
-              {folders.map((f) => (
-                <tr key={f.ref} data-folder={f.ref}>
-                  <td title={f.ref}>
-                    {f.name}
-                    {f.missing && <span className="dim"> · folder missing</span>}
-                  </td>
-                  <td className="t">{f.used ? formatAgo(f.used) || 'now' : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </InfoPart>
-      )}
     </div>
     </InfoPanel>
   );

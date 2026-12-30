@@ -2431,7 +2431,6 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
                 reload: runners.reload,
                 actions: runnerActions,
                 setTurnsAtOnce: dataSource.setTurnsAtOnce ? (id, n) => dataSource.setTurnsAtOnce!(id, n) : undefined,
-                folders,
                 queue: queueView ? { turns: queueView.turns, error: queueView.error, titleOf } : undefined,
               }
             : undefined
