@@ -12,7 +12,7 @@ import { AgentPackage, PackageSummary } from '../data/packages';
 import { PackagesPage } from '../components/PackagesPage';
 import { ApiKey, ApiKeysApi } from '../data/apiKeys';
 import { DataSource, Harness, SavedAgent } from '../types';
-import { choose, click, fieldNames, flush, flushTurns, optionsOf, render, selectIn, unmountAll, until } from './helpers';
+import { choose, click, fieldNames, flush, flushTurns, optionsOf, render, selectIn, unmountAll } from './helpers';
 
 const LINUX = 'No connected machine has Linux. Connect a Linux machine.';
 const BOX = { forbid: [{ action: 'permissions', except: ['box'] }] };
@@ -95,7 +95,7 @@ function live(over: (call: string, body?: string) => Response | Promise<Response
 const ROOT: ApiKey = { id: 'key_00000000000000aa', name: 'first key', policy: {}, version: 1, inherits: [] };
 const KEYS = { list: async () => [ROOT], me: async () => ROOT, create: vi.fn(), update: vi.fn(), made: vi.fn() } as unknown as ApiKeysApi;
 
-async function dialog(src: LiveDataSource, p: { agents?: SavedAgent[]; onClose?: () => void } = {}) {
+async function dialog(src: LiveDataSource, p: { agents?: SavedAgent[]; onClose?: () => void; edit?: SavedAgent } = {}) {
   const r = await render(
     <AgentsDialog
       loadHarnesses={async () => HARNESSES}
@@ -103,6 +103,7 @@ async function dialog(src: LiveDataSource, p: { agents?: SavedAgent[]; onClose?:
       updateAgent={vi.fn()}
       onClose={p.onClose ?? (() => undefined)}
       agents={p.agents}
+      edit={p.edit}
       keys={KEYS}
       loadPackages={() => src.listAgentPackages()}
       readPackage={(n) => src.getAgentPackage(n)}
@@ -382,18 +383,6 @@ describe('a package file', () => {
     expect(posts(calls).map((c) => c.body)).toEqual([{ file: FILE, with: { tone: 'calm' } }]);
   });
 
-  it('is picked from the disk', async () => {
-    const { src, calls } = answers({ valid: true, package: mine() });
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    const input = q<HTMLInputElement>('input[accept=".yaml,.yml,.json"]')!;
-    Object.defineProperty(input, 'files', { configurable: true, value: [new File([FILE], 'mine.yaml')] });
-    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
-    await until(() => inputValue('file') === FILE, 'the text of the file');
-    await submit();
-    expect(checks(calls)).toEqual([FILE]);
-  });
-
   it.each([
     ['a refusal', { valid: false, field: 'spec.harness', error: 'spec.harness: harness must be claude, codex, agy or opencode' }, 200, 'spec.harness: harness must be claude, codex, agy or opencode'],
     ['a failed check', { error: 'the body is over 64 KiB' }, 413, 'the body is over 64 KiB'],
@@ -459,6 +448,24 @@ describe('a package file', () => {
   });
 });
 
+describe('a file from the disk', () => {
+  it('is not asked for anywhere in the form, for a new agent or a saved one', async () => {
+    const none = () => {
+      expect(q('[name="description"]')).not.toBeNull();
+      expect(q('input[type="file"]')).toBeNull();
+      expect(q('')!.textContent).not.toMatch(/from file/i);
+    };
+    const { src } = live();
+    await dialog(src);
+    none();
+    unmountAll();
+    await dialog(src, { edit: { id: 'ag_1', name: 'x', harness: 'claude', access: 'subscription', from: { package: 'mine', version: 1, source: 'file' } } as SavedAgent });
+    none();
+    // One made from a file still says what it was made from.
+    expect(q('.ad-from')!.textContent).toBe('Made from mine v1');
+  });
+});
+
 describe('a package on its way', () => {
   // Each read of a package waits for the test.
   const held = () => {
@@ -512,6 +519,16 @@ describe('a package on its way', () => {
     expect([saveBtn().disabled, selectIn(document, 'package')!.textContent]).toEqual([false, 'Claude']);
     await submit();
     expect(posts(calls).map((c) => c.body)).toEqual([{ from: { package: 'claude' } }]);
+  });
+
+  it('changes nothing in a form opened after the one that asked was closed', async () => {
+    const { src, answer } = held();
+    await dialog(src);
+    await choose(document, 'package', 'builder');
+    unmountAll();
+    await dialog(src);
+    await answer('builder');
+    expect(inputValue('name')).toBe('claude');
   });
 });
 

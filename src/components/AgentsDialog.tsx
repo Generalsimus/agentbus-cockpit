@@ -15,7 +15,6 @@ import { OPENROUTER_EMPTY, orderModels } from "../data/openRouterModels";
 import { AgentCreate, AgentPackage, createBody, given, madeFromOf, PackageChecked, PackageSource, PackageSummary } from "../data/packages";
 import { InputFields, Typed } from "./AutomationForms";
 import { MadeFrom, usePackages } from "./PackagePicker";
-import { readRoleFile, readText } from "../data/roleFile";
 
 // The New agent form, and the same form to edit a saved agent: one flat form, each
 // choice above what depends on it, and what it reveals right under it, so a choice
@@ -302,7 +301,6 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
   const [file, setFile] = useState(kept?.current?.file ?? "");
   const [checking, setChecking] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   // The fields stand for what is chosen now: a file once it was checked as it is.
   const filled = !!edit || (!!made && (onFile ? made.file === file : made.file === undefined));
   // A model key typed under Access and not saved, or on its way.
@@ -319,9 +317,6 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
   const keyWarnings = useRef<string[]>([]);
   const descriptionId = useId();
   const fileId = useId();
-  const roleInput = useRef<HTMLInputElement>(null);
-  const [roleBusy, setRoleBusy] = useState(false);
-  const [roleError, setRoleError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -411,13 +406,12 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
   const fillFrom = (now: PackageSource) => {
     setMade(now);
     setOnFile(now.file !== undefined);
-    setRoleError(null);
     setForm((cur) => cur && moved(cur, pkg, now.pkg, hs, { inputs: now.file !== undefined && made?.file !== undefined ? stillTaken(now.pkg, cur.inputs) : {} }));
   };
   const packages = usePackages(editing || !harnesses ? undefined : loadPackages, readPackage, (p) => fillFrom({ pkg: p }), !kept?.current?.made && !kept?.current?.onFile);
   const readingPkg = packages.reading !== null;
   const pickPackage = (v: string) => {
-    if (busy || roleBusy) return;
+    if (busy) return;
     setError(null);
     if (v !== FILE) return packages.pick(v);
     packages.pick(null);
@@ -485,30 +479,13 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
     return out;
   };
 
-  const importRole = async (file: File) => {
-    // Package reads fill the whole form. Finish them before starting a role
-    // import, and keep package selection unavailable until that import settles.
-    if (busy || readingPkg || roleBusy) return;
-    setRoleBusy(true);
-    setRoleError(null);
-    try {
-      const role = await readRoleFile(file);
-      // Import just the two fields; keep the person's model and setup.
-      setForm((cur) => cur && { ...cur, ...role, named: true, set: { ...cur.set, description: true } });
-    } catch (err) {
-      setRoleError((err as Error).message);
-    } finally {
-      setRoleBusy(false);
-    }
-  };
-
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!filled) {
       if (onFile && !checking && !readingPkg) void checkFile();
       return;
     }
-    if (!form || busy || readingPkg || roleBusy || keyWaits || keyTyped === "saving") return;
+    if (!form || busy || readingPkg || keyWaits || keyTyped === "saving") return;
     // A package's own name may wait for an input: the service says which.
     if (!name.trim() && (editing || form.named)) {
       setError("Give the agent a name.");
@@ -660,7 +637,7 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
       label={editing ? "Edit agent" : "New agent"}
       className="agents-dialog agent-form agent-new"
       onClose={onClose}
-      busy={busy || roleBusy}
+      busy={busy}
       onSubmit={save}
     >
         {loadError && <Notice kind="error">{loadError}</Notice>}
@@ -671,7 +648,7 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
             {/* While a save is in flight nothing in the form changes: the
                 answer closes the form with what was sent. */}
             <DialogBody>
-              <fieldset className="ad-set" disabled={busy || roleBusy}>
+              <fieldset className="ad-set" disabled={busy}>
                 {editing ? (
                   <div className="nd-field ad-from-field">
                     <FieldLabel name={madeFrom ? "Package" : "Harness"} />
@@ -721,7 +698,7 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
                       label="Package"
                       value={packages.reading ?? (onFile ? FILE : (pkg?.package ?? ""))}
                       placeholder="Pick one"
-                      disabled={busy || roleBusy || checking}
+                      disabled={busy || checking}
                       onChange={pickPackage}
                       options={[
                         ...(checkPackage ? [{ value: FILE, label: "A file" }] : []),
@@ -741,25 +718,9 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
                 )}
                 {onFile && (
                   <div className="nd-field">
-                    <div className="ad-role-row">
-                      <label htmlFor={fileId}>
-                        <FieldLabel name="File" />
-                      </label>
-                      <Button kind="secondary" small className="ad-pick-file" disabled={busy || roleBusy || checking} onClick={() => fileInput.current?.click()}>
-                        From file…
-                      </Button>
-                    </div>
-                    <input
-                      ref={fileInput}
-                      type="file"
-                      accept=".yaml,.yml,.json"
-                      hidden
-                      onChange={(e) => {
-                        const picked = e.target.files?.[0];
-                        e.target.value = "";
-                        if (picked) void readText(picked).then(typeFile, (err: Error) => setFileError(err.message));
-                      }}
-                    />
+                    <label htmlFor={fileId}>
+                      <FieldLabel name="File" />
+                    </label>
                     <textarea
                       id={fileId}
                       name="file"
@@ -895,30 +856,9 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
                   )}
                 </div>
                 <div className="nd-field ad-role">
-                  <div className="ad-role-row">
-                    <label htmlFor={descriptionId}>
-                      <FieldLabel name="Description" optional />
-                    </label>
-                    {!editing && (
-                      <Button kind="secondary" small title="A Markdown file with a name and a description" disabled={busy || readingPkg || roleBusy} onClick={() => roleInput.current?.click()}>
-                        From file…
-                      </Button>
-                    )}
-                  </div>
-                  {!editing && (
-                    <input
-                      ref={roleInput}
-                      type="file"
-                      accept=".md,.markdown,text/markdown"
-                      disabled={busy || readingPkg || roleBusy}
-                      hidden
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (file) void importRole(file);
-                      }}
-                    />
-                  )}
+                  <label htmlFor={descriptionId}>
+                    <FieldLabel name="Description" optional />
+                  </label>
                   {/* Several lines: a package's role is a first line, a blank
                       line, then more. The service's limit is in bytes, which
                       maxLength cannot count, so the box says what is left. */}
@@ -934,8 +874,6 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
                   {descriptionLeft(form.description) <= DESCRIPTION_CLOSE && (
                     <span className="nd-note" role="status">{leftWords(descriptionLeft(form.description))}</span>
                   )}
-                  {roleBusy && <span className="nd-note">Reading…</span>}
-                  {roleError && <Notice kind="error" role="alert">{roleError}</Notice>}
                 </div>
                 {keys && (!editing || edit?.key_id) && (
                   <AgentKey
@@ -976,7 +914,7 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
                 </Notice>
               ))}
               <DialogActions>
-                <Button kind="primary" type="submit" className="ad-save" disabled={busy || checking || readingPkg || roleBusy || keyWaits || keyTyped === "saving" || (editing ? !form.harness || !form.access : !filled && !(onFile && file.trim()))}>
+                <Button kind="primary" type="submit" className="ad-save" disabled={busy || checking || readingPkg || keyWaits || keyTyped === "saving" || (editing ? !form.harness || !form.access : !filled && !(onFile && file.trim()))}>
                   {checking ? "Checking…" : busy ? "Saving…" : editing ? "Save" : onFile && !filled ? "Check" : "Create agent"}
                 </Button>
               </DialogActions>
