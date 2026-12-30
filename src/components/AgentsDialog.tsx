@@ -642,12 +642,12 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
   // A text typed over lines that changed since: what it is sent in place of.
   const typedOver = lines.moved && (
     <Notice kind="warn" className="key-stale">
-      The lines you typed are sent in place of these{keyMoved && key.k ? `, version ${key.k.version}` : ""}: {policyWords(lines.under).join(" ")}{" "}
+      The policy you typed is sent in place of this one{keyMoved && key.k ? `, version ${key.k.version}` : ""}: {policyWords(lines.under).join(" ")}{" "}
       <Button kind="link" className="key-under" onClick={() => {
         setKeyMoved(false);
         setForm((cur) => cur && { ...cur, lines: NOTHING_SET });
       }}>
-        Use these
+        Use this one
       </Button>
     </Notice>
   );
@@ -971,8 +971,8 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
               )}
               {keyMoved && key.k && (typedOver || (
                 <Notice kind="warn" className="key-stale">
-                  Its lines now, version {key.k.version}: {policyWords(key.k.policy).join(" ")}{" "}
-                  {form.lines.typed ? "The lines you typed take their place." : anySet(form.lines) && "The switches you set go on top."}
+                  Its policy now, version {key.k.version}: {policyWords(key.k.policy).join(" ")}{" "}
+                  {form.lines.typed ? "The policy you typed takes its place." : anySet(form.lines) && "The switches you set go on top."}
                 </Notice>
               ))}
               <DialogActions>

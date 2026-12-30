@@ -174,7 +174,7 @@ export function writtenPolicy(text: string): { policy: KeyPolicy } | { why: stri
   return { policy: v as KeyPolicy };
 }
 
-// A key's lines as the editor shows them: allow absent stays absent.
+// A key's policy as the editor and the detail show it: allow absent stays absent.
 export const policyText = (p: KeyPolicy | undefined) => JSON.stringify(p ?? {}, null, 2);
 
 const WORDS: Record<string, string> = {
@@ -225,7 +225,7 @@ const listed = (words: string[], last: string) =>
 // A key's own lines in plain words. allow absent and allow [] read apart: the
 // first keeps what the key above allows, the second allows nothing.
 export function policyWords(p: KeyPolicy | undefined): string[] {
-  if (!p) return ["Its lines cannot be read, so it allows nothing."];
+  if (!p) return ['Its policy cannot be read, so it allows nothing.'];
   const out: string[] = [];
   if (p.allow === undefined) out.push('Keeps everything the keys above it allow.');
   else if (!Array.isArray(p.allow)) out.push(`Allows ${JSON.stringify(p.allow)}.`);

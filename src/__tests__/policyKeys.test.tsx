@@ -10,7 +10,7 @@ import { ApiKey, KeySignIn, keyTree, policyWords } from '../data/apiKeys';
 import { checkConnection } from '../data/connection';
 import { LiveDataSource } from '../data/LiveDataSource';
 import { formatWhen } from '../utils/format';
-import { click, flushTurns, render, unmountAll, untilPopstate } from './helpers';
+import { click, factsOf, flushTurns, render, unmountAll, untilPopstate } from './helpers';
 
 const BASE = 'http://cockpit.test';
 // A fake value: no one's key.
@@ -335,8 +335,43 @@ describe('the list', () => {
     expect(lines(c, AGENT.id)).toEqual(['all its maker may', '—']);
     expect(lines(c, NONE.id)).toEqual(['nothing', '—']);
     expect(lines(c, CHILD.id)).toEqual(['read', 'change permissions']);
-    expect(policyWords(undefined)).toEqual(['Its lines cannot be read, so it allows nothing.']);
+    expect(policyWords(undefined)).toEqual(['Its policy cannot be read, so it allows nothing.']);
     expect(policyWords({ allow: [{ action: 'read' }, { what: 'odd' } as never] })).toEqual(['Allows only: read and {"what":"odd"}.']);
+  });
+
+  it('shows a picked key its policy as it is stored, as JSON to copy, and says plainly when there is none to show', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: write } }));
+    // Kept as stored: its order, an empty except and a field the cockpit does not know.
+    const stored = { forbid: [{ on: 'Session::s1', action: 'read', except: [] }, { action: 'later', what: 'new' }], allow: [{ action: 'read' }] } as ApiKey['policy'];
+    const UNREAD: ApiKey = { ...NONE, id: 'key_00000000000000ce', name: 'unread', policy: undefined };
+    service([ROOT, { ...CHILD, policy: stored }, NONE, AGENT, UNREAD]);
+    const c = await open();
+    const policy = async (id: string) => {
+      await click(row(c, id));
+      const facts = factsOf(c.querySelector('.info-panel')!);
+      expect([...facts.keys()]).not.toContain('Its lines');
+      return facts.get('Policy')!;
+    };
+    const shown = await policy(CHILD.id);
+    const text = shown.querySelector('pre')!.textContent!;
+    expect(text).toBe(JSON.stringify(stored, null, 2));
+    await click(shown.querySelector('button.copy'));
+    expect(write.mock.calls).toEqual([[text]]);
+    // The same text the editor opens with.
+    await click(row(c, CHILD.id).querySelector('.act-edit'));
+    expect(row(c, CHILD.id).querySelector<HTMLTextAreaElement>('[name="lines"]')!.value).toBe(text);
+    // An empty allow is a policy, and allows nothing.
+    expect(JSON.parse((await policy(NONE.id)).querySelector('pre')!.textContent!)).toEqual({ allow: [] });
+    for (const [id, words] of [
+      [ROOT.id, 'Empty: it may do everything.'],
+      [AGENT.id, 'Empty: it may do all that the key above it may.'],
+      [UNREAD.id, 'Its policy cannot be read, so it allows nothing.'],
+    ]) {
+      const said = await policy(id);
+      expect(said.textContent).toBe(words);
+      expect(said.querySelector('pre, button')).toBeNull();
+    }
   });
 
   it("shows a week's cost on a row, and says what is not counted, never as $0", async () => {
@@ -469,7 +504,7 @@ describe('changing lines', () => {
     await save(c, CHILD.id);
     await flushTurns();
     expect(row(c, CHILD.id).querySelector('.key-refused')?.textContent).toBe("the key's policy changed since that version: read it again");
-    expect(row(c, CHILD.id).querySelector('.key-stale')?.textContent).toContain('Its lines now, version 4: Allows nothing.');
+    expect(row(c, CHILD.id).querySelector('.key-stale')?.textContent).toContain('Its policy now, version 4: Allows nothing.');
     expect((row(c, CHILD.id).querySelector('[name="lines"]') as HTMLTextAreaElement).value).toBe(typed);
     await save(c, CHILD.id);
     await flushTurns();

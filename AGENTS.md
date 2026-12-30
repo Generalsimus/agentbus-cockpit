@@ -65,12 +65,12 @@ enforces it.
   commit message.
 - **The look:** dense and plain. Show data rather than sentences. Use colour only for status.
 - **Error text comes from the API.** When a request fails, show the API's own words.
-- **There is no Settings page.** What an agent may do is its key's lines. What you watch, such as
+- **There is no Settings page.** What an agent may do is its key's policy. What you watch, such as
   machines and the queue, is its own page.
 - **Forms have one shape.** New agent and New session share the dialog, the field labels and the
   spacing (`Dialog`, `FieldLabel`, `.nd-field`). Every field is in sight, and its help follows
   "Help in every dialog" in `PRINCIPLES.md`. A model key is saved through `useSecretSave`, and a key's
-  lines are typed in `LinesField`, on every page and form that has them: never a second copy.
+  policy is typed in `LinesField`, on every page and form that has it: never a second copy.
 - **A refusal links to its key.** `Notice` and `KeyLinks` turn a key's id in the service's words
   into a link to that key on the API keys page.
 - **One Save and Reset.** Every page that edits something uses the shared `SaveReset` from

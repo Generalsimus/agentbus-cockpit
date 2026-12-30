@@ -102,7 +102,7 @@ machine can be removed. **Turns**, beside it, lists what runs and what waits, an
 `agentbus join --help` has the steps.
 
 **API keys** lists every key in use, with each agent's own, and under a key the browsers signed in
-with it, each with **Sign out**. The lines on a key say what it may do. A few rules hold whatever they say: the
+with it, each with **Sign out**. A key's policy says what it may do. A few rules hold whatever it says: the
 [AgentBus README](https://github.com/staysup/agentbus#agents-can-run-agentbus-too) lists them. Nothing waits for a person: a call runs or is refused at once. A refusal names the key and the line,
 and links to that key.
 
@@ -113,7 +113,7 @@ the machine that runs it.
 The agent form is one flat list. **Package** fills it in, and what you change goes over that. A package
 file of your own is checked first: press **Check**, then **Create agent**. A missing model key is
 pasted right under **Access**, and is kept in Keys. **Its key may** says what the agent may do:
-four switches, or **Lines** for the lines themselves.
+four switches, or **JSON** for the key's policy itself.
 
 The agent form's **Model** offers the models the agent's access can use. If that list cannot be
 read, **Refresh** tries again. Left empty, the harness picks its own model. OpenRouter and xAI need

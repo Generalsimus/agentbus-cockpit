@@ -19,6 +19,7 @@ import {
   policyParts,
   policyText,
   policyWords,
+  samePolicy,
   writtenPolicy,
   KEY_ID,
 } from '../data/apiKeys';
@@ -79,11 +80,11 @@ const WeekCost: React.FC<{ row?: CostRow }> = ({ row }) =>
     <span title={missedWords(row)}>{row.cost_usd === null ? 'not known' : <Cost usd={row.cost_usd} complete={row.cost_complete} />}</span>
   );
 
-// LinesField is the one editor of a key's lines: their JSON, and under it what
-// they come to in words, or why they are no lines yet. The API keys page, the New
-// API key form and the agent form all type lines here; each saves them its way.
-// bare: the field around it has the label. help: what lines are, on hover over
-// the label.
+// LinesField is the one editor of a key's policy: its JSON, and under it what
+// it comes to in words, or why it is no policy yet. The API keys page, the New
+// API key form and the agent form all type one here; each saves it its way.
+// bare: the field around it has the label. help: what a policy does, on hover
+// over the label.
 export const LinesField: React.FC<{ text: string; onText: (text: string) => void; optional?: boolean; bare?: boolean; help?: string; disabled?: boolean }> = ({
   text,
   onText,
@@ -95,8 +96,8 @@ export const LinesField: React.FC<{ text: string; onText: (text: string) => void
   const read = writtenPolicy(text);
   return (
     <label>
-      {!bare && <FieldLabel name="Its own lines" optional={optional} help={help} />}
-      <textarea name="lines" rows={7} aria-label={bare ? 'Its own lines' : undefined} aria-description={help} placeholder="Its lines, as JSON" value={text} onChange={(e) => onText(e.target.value)} spellCheck={false} disabled={disabled} />
+      {!bare && <FieldLabel name="Policy" optional={optional} help={help} />}
+      <textarea name="lines" rows={7} aria-label={bare ? 'Policy' : undefined} aria-description={help} placeholder="Its policy, as JSON" value={text} onChange={(e) => onText(e.target.value)} spellCheck={false} disabled={disabled} />
       <span className="nd-note">{'why' in read ? read.why : policyWords(read.policy).join(' ')}</span>
     </label>
   );
@@ -162,7 +163,7 @@ export const LinesEditor: React.FC<{ k: ApiKey; api: Pick<ApiKeysApi, 'update' |
       )}
       {stale && (
         <Notice kind="warn" className="key-stale">
-          Its lines now, version {stale.version}: {stale.policy ? policyWords(stale.policy).join(' ') : 'not read.'} What you typed is kept. Save sends it in their place.
+          Its policy now, version {stale.version}: {stale.policy ? policyWords(stale.policy).join(' ') : 'not read.'} What you typed is kept. Save sends it in its place.
         </Notice>
       )}
       {warnings.length > 0 && (
@@ -338,7 +339,7 @@ export const ApiKeysPage: React.FC<
                 name={name}
                 on={info === k.id}
                 onSelect={() => setInfo((x) => (x === k.id ? null : k.id))}
-                status={!k.policy && <Status state="refused" reason="Its lines cannot be read, so it allows nothing." />}
+                status={!k.policy && <Status state="refused" reason="Its policy cannot be read, so it allows nothing." />}
                 line={me?.id === k.id ? TAG : undefined}
                 data={[
                   k.policy ? lines.allow : 'nothing',
@@ -395,7 +396,21 @@ export const ApiKeysPage: React.FC<
   );
 };
 
-// A key's detail: its lines in words, what it made, its dates and its cost.
+// A key's own policy, as AgentBus stores it, to read and to copy. One that takes
+// nothing away, or that cannot be read, says so in words.
+const PolicyJson: React.FC<{ k: ApiKey }> = ({ k }) => {
+  if (!k.policy) return <>{policyWords(undefined)}</>;
+  if (samePolicy(k.policy, {})) return <>{k.made_by ? 'Empty: it may do all that the key above it may.' : 'Empty: it may do everything.'}</>;
+  const text = policyText(k.policy);
+  return (
+    <div className="key-json">
+      <pre>{text}</pre>
+      <CopyButton text={text} label="Copy the policy" />
+    </div>
+  );
+};
+
+// A key's detail: its policy, what it made, its dates and its cost.
 const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; agents?: AgentNames; onOpenAgent?: (id: string) => void }> = ({ k, all, cost, agents, onOpenAgent }) => {
   const up = k.inherits ?? (k.made_by ? [k.made_by] : []);
   const made = all.filter((x) => x.made_by === k.id);
@@ -403,7 +418,7 @@ const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; agents?: Ag
     <Facts
       of={[
         ['Is', k.agent ? `${kindOf(k)[1]}. It has no value to copy.` : kindOf(k)[1]],
-        ['Its lines', policyWords(k.policy).map((w) => <div key={w}>{w}</div>)],
+        ['Policy', <PolicyJson k={k} />],
         ['Under', up.map((id) => <div key={id}>{named(id, all)}</div>)],
         ['It made', made.map((x) => <div key={x.id}>{x.agent ? keyName(x, agents) : `${x.name}, ${x.id}`}</div>)],
         ['Made', formatWhen(k.created)],
@@ -602,11 +617,11 @@ export const NewKeyDialog: React.FC<{ api: ApiKeysApi; onSent: () => void; onClo
         )}
       </div>
       {withLines ? (
-        <LinesField text={text} onText={setText} optional help="Lines only take away: allow keeps only what it names, an empty allow keeps nothing, and forbid wins." disabled={busy} />
+        <LinesField text={text} onText={setText} optional help="A policy only takes away: allow keeps only what it names, an empty allow keeps nothing, and forbid wins." disabled={busy} />
       ) : (
         <div className="nd-field">
-          <Button kind="link" className="key-add-lines" title="Lines take away some of what it inherits." onClick={() => setWithLines(true)} disabled={busy}>
-            Add lines
+          <Button kind="link" className="key-add-lines" title="A policy takes away some of what it inherits." onClick={() => setWithLines(true)} disabled={busy}>
+            Add a policy
           </Button>
         </div>
       )}
@@ -681,7 +696,7 @@ export function useAgentKey(api: ApiKeysApi | undefined, keyId: string | undefin
 }
 
 // An agent's key in its form: four switches with, in words, each line they do not
-// stand for, or the lines themselves. Both are views of one value the form works
+// stand for, or the policy itself as JSON. Both are views of one value the form works
 // out and saves. A key with an allow list has its lines alone. What it costs is on
 // the API keys page.
 export const AgentKey: React.FC<{
@@ -715,7 +730,7 @@ export const AgentKey: React.FC<{
             value={view}
             options={[
               { value: 'switches', label: 'Switches', title: 'One switch for each thing it may do.' },
-              { value: 'lines', label: 'Lines', title: 'The same as JSON.' },
+              { value: 'lines', label: 'JSON', title: 'Its policy, as AgentBus stores it.' },
             ]}
             onChange={setView}
           />
@@ -726,7 +741,7 @@ export const AgentKey: React.FC<{
           <Loading />
         ) : (
           <Notice kind="warn" className="key-unread">
-            {!missing ? policyWords(undefined).join(' ') : at.read ? notListed(keyId) : 'Its lines could not be read.'}
+            {!missing ? policyWords(undefined).join(' ') : at.read ? notListed(keyId) : 'Its policy could not be read.'}
           </Notice>
         )
       ) : switches && view === 'switches' ? (
