@@ -17,10 +17,6 @@ export const AGENT_HELP = {
   access: "How it reaches its model: the tool's own subscription, or a key that is billed by use.",
   model: 'Pick one, or type a model id. Left empty, the harness uses its own default.',
   modelOf: 'Harness default leaves the choice to the harness.',
-  boxes: {
-    none: 'Its commands can write beyond your folder.',
-    asker: 'It has the box only when the agent that asks it has one.',
-  },
 } as const;
 
 // One name for a list of turns: the API's "session". Never "conversation" or

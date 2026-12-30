@@ -5,7 +5,6 @@ import { Button, Combo, ComboChoice, FieldLabel, Seg, Select } from "./Controls"
 import { Dialog, DialogActions, DialogBody } from "./Dialog";
 import { KeyLinks, Loading, Notice, WithCode } from "./Notice";
 import { accessHelp, accessLabel, AGENT_HELP, harnessName, KEPT, PRODUCT } from "../words";
-import { agentMode, DEFAULT_AGENT_MODE } from "../data/agentMode";
 import { loginToBe } from "../data/agentHome";
 import { AccessOption, AgentFields, Harness, ModelList, RunnerInfo, SavedAgent, SecretStatus } from "../types";
 import { Status } from "./Icons";
@@ -24,7 +23,7 @@ import { readRoleFile, readText } from "../data/roleFile";
 // or a file of the person's own, so the form starts with it and its inputs; on edit
 // with the harness. Then Name (the package's until the person types one), Access (only
 // what the harness offers) with what is wrong with it, Model, Description and
-// what its key may. Its mode (data/agentMode.ts), its box and its home are no choice:
+// what its key may. Its mode (data/agentMode.ts) and its home are no choice:
 // the form neither offers nor sends them on an edit, so a saved agent keeps its own. Only what
 // works is offered: an access the service marks not available is left out. Its
 // help follows the one rule of PRINCIPLES (words.ts AGENT_HELP). The agents themselves
@@ -456,24 +455,20 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
 
   // Its key's lines: what it holds, or for a new agent what it gets when none
   // are sent, then what the person did.
-  // A saved agent may have no mode: it works in its workspace's.
-  const mode = edit ? agentMode(edit) : ((pkg && given(pkg, "mode", form?.inputs)) ?? DEFAULT_AGENT_MODE);
   // Where the form's lines start, for a key that holds these: as they were before
   // its own half-done save, unless someone changed them since.
   const startOf = (held: KeyPolicy): KeyPolicy => (form?.wrote && samePolicy(held, form.wrote.to) ? form.wrote.from : held);
   const base = editing ? startOf(key.k?.policy ?? {}) : (pkg?.needs?.policy ?? {});
   const set = form?.lines ?? NOTHING_SET;
-  // Whether its turns may run with no box, which a line on permissions has to skip.
-  const noBox = !!edit?.box && mode !== "copy";
-  const lines = linesNow(set, base, noBox);
+  const lines = linesNow(set, base);
   // The lines it is to hold, when they are not what it would hold anyway.
   const wanted: KeyPolicy | null = "policy" in lines && !samePolicy(lines.policy, base) ? lines.policy : null;
   // What the person did changes the key's lines, so it takes a key that was read.
   const needsKey = !!edit?.key_id && !!keys && anySet(set);
   const keyWaits = needsKey && !key.read && !key.error;
 
-  // The body of an edit. The service keeps what a PUT leaves out: the mode, the box
-  // and the home.
+  // The body of an edit. The service keeps what a PUT leaves out: the mode and the
+  // home.
   const fields = (f: FormState): AgentFields => {
     const out: AgentFields = {
       name: name.trim(),
@@ -557,7 +552,7 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
     // Writes k as the form has its lines, worked out from where they start, if it
     // does not hold them. What it did, or null.
     const writeKey = async (k: ApiKey, from: KeyPolicy): Promise<FormState["wrote"] | null> => {
-      const next = linesNow(set, from, noBox);
+      const next = linesNow(set, from);
       if (!("policy" in next) || samePolicy(next.policy, k.policy!)) return null;
       const put = await keys!.update(k.id, k.version ?? 1, next.policy);
       keyWarnings.current = put.warnings ?? [];

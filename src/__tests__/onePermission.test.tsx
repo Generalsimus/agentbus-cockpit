@@ -143,12 +143,11 @@ describe("what a save did to an agent's key", () => {
   });
 });
 
-describe('running with no box', () => {
-  it('is no choice: a new agent and an edit name no box, and a saved agent says it has none', async () => {
+describe('the box, which is gone', () => {
+  it('is named by no save: the service refuses a request that sends it', async () => {
     const s = service();
-    s.agents = [{ ...BUILDER, box: 'none' }];
+    s.agents = [BUILDER];
     const c = await open('/agents');
-    expect(c.querySelector('[data-agent="a_b"]')!.textContent).toContain('Direct, no box');
     await click(c.querySelector('.add-agent'));
     expect(c.querySelector('[name="box"]')).toBeNull();
     await submit(c);

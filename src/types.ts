@@ -513,12 +513,9 @@ export interface SavedAgent extends Omit<AgentFields, 'mode'> {
   // modes: it works in its workspace's mode.
   mode?: WorkspaceMode | '';
   id: string;
-  // Whether it asks to run with no box, or (asker, 0.7.6) with the box of whoever
-  // asks it. Read-only here, as home and login are: AgentBus decides all three, and
-  // a PUT that leaves out box and home keeps what the agent has.
-  box?: 'none' | 'asker' | '';
   // Whose setup its turns use (0.7.1, data/agentHome.ts): person, the
-  // person's own, or agent, a home of its own.
+  // person's own, or agent, a home of its own. Read-only here, as login is:
+  // AgentBus decides both, and a PUT that leaves out home keeps what the agent has.
   home?: AgentHome;
   // Absent on an agent whose home is the person's, or saved before 0.7.8.
   login?: AgentLogin;

@@ -270,6 +270,7 @@ const onAnything = (r: unknown, action: string): r is PolicyRule =>
   r.action === action &&
   Object.keys(r).every((k) => k === 'action' || k === 'except') &&
   (r.except === undefined || (Array.isArray(r.except) && r.except.every((x) => typeof x === 'string')));
+// The box is gone since 0.8. A line saved with it is kept, and lets nothing pass.
 const isBox = (x: string) => x === 'box' || x === 'Box::none';
 
 // Whether switches can stand for p. An allow list, and a forbid of a shape the
@@ -282,7 +283,7 @@ const levelLines = (p: KeyPolicy, action: Narrow) => (p.forbid ?? []).filter((r)
 export const mayDo = (p: KeyPolicy, action: Narrow): boolean => levelLines(p, action).length === 0;
 
 // What a level that is off still allows, in words: what each of its lines
-// skips. The box is no part of it: an agent's page says what it has.
+// skips.
 export const offExcept = (p: KeyPolicy, action: Narrow): string => {
   const [first, ...more] = levelLines(p, action).map(skips);
   return (first ?? []).filter((x) => !isBox(x) && more.every((m) => m.includes(x))).map(skipWords).join(', ');
@@ -298,16 +299,14 @@ const withForbid = (p: KeyPolicy, forbid: PolicyRule[]): KeyPolicy => {
 };
 
 // p with one switch set, and no other line touched. On takes the level's lines
-// out. Off leaves one, for all of the level; noBox: the agent runs with no box,
-// which is an action of permissions, so that line skips it. Where p has no
-// switches, one set before still takes away and never adds.
-export function withMay(p: KeyPolicy, action: Narrow, may: boolean, noBox: boolean): KeyPolicy {
+// out. Off leaves one, for all of the level. Where p has no switches, one set
+// before still takes away and never adds.
+export function withMay(p: KeyPolicy, action: Narrow, may: boolean): KeyPolicy {
   if (may ? !hasSwitches(p) : p.forbid !== undefined && !Array.isArray(p.forbid)) return p;
   const others: PolicyRule[] = (p.forbid ?? []).filter((r) => !onAnything(r, action));
   if (may) return withForbid(p, others);
   const at = (p.forbid ?? []).findIndex((r) => onAnything(r, action));
-  const off: PolicyRule = action === 'permissions' && noBox ? { action, except: ['box'] } : { action };
-  others.splice(at < 0 ? others.length : at, 0, off);
+  others.splice(at < 0 ? others.length : at, 0, { action });
   return withForbid(p, others);
 }
 
@@ -342,8 +341,8 @@ export type FormLines = {
 
 // The lines of a form now, worked out each time from what was there (base) and what
 // the person chose: the typed text, else base; then the switches. With no switch set
-// since it was typed, a text is the same to the letter. noBox is withMay's.
-export function linesNow(set: SetLines, base: KeyPolicy, noBox: boolean): FormLines {
+// since it was typed, a text is the same to the letter.
+export function linesNow(set: SetLines, base: KeyPolicy): FormLines {
   const { typed } = set;
   const moved = !!typed && !samePolicy(typed.over, base);
   const read = typed ? writtenPolicy(typed.text) : { policy: base };
@@ -351,7 +350,7 @@ export function linesNow(set: SetLines, base: KeyPolicy, noBox: boolean): FormLi
   const from = read.policy;
   const policy = NARROWS.reduce((p, { action }) => {
     const may = set.may[action];
-    return may === undefined ? p : withMay(p, action, may, noBox);
+    return may === undefined ? p : withMay(p, action, may);
   }, from);
   return { text: typed && samePolicy(policy, from) ? typed.text : policyText(policy), under: base, moved, policy };
 }

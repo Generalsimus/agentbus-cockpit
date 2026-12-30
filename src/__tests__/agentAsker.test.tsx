@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// An agent the upgrade to 0.7.6 made: no mode (it works in its workspace's) and
-// box asker (it runs in the box when whoever asks it does). The
-// line says both in words, the form offers neither, and a save never sends them.
+// An agent the upgrade to 0.7.6 made: no mode (it works in its workspace's). The
+// line says so in words, the form does not offer it, and a save never sends it.
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AgentsColumn, AgentsPage } from '../components/AgentsColumn';
@@ -13,7 +12,7 @@ import { click, factsOf, flush, render, unmountAll } from './helpers';
 const HARNESSES = [{ name: 'codex', label: 'Codex', found: true, access: [{ kind: 'subscription', models: [] }] } as unknown as Harness];
 const ROOT: ApiKey = { id: 'key_00000000000000aa', name: 'first key', policy: {}, version: 1, inherits: [] };
 const ID = 'key_00000000000000dd';
-const UPGRADED = { id: 'codex', name: 'codex (general)', harness: 'codex', access: 'subscription', mode: '', box: 'asker', key_id: ID } as SavedAgent;
+const UPGRADED = { id: 'codex', name: 'codex (general)', harness: 'codex', access: 'subscription', mode: '', key_id: ID } as SavedAgent;
 
 afterEach(() => unmountAll());
 
@@ -59,54 +58,45 @@ const save = async () => {
 
 describe('an edit of the description alone', () => {
   it.each<[string, Partial<SavedAgent>]>([
-    ['box asker and no mode', {}],
+    ['no mode', {}],
     ['no mode field at all', { mode: undefined }],
-    ['box asker, Direct', { mode: 'direct' }],
-    ['box none, Direct', { mode: 'direct', box: 'none' }],
-    ['Copy', { mode: 'copy', box: undefined }],
-  ])('sends neither mode nor box, and leaves the key alone: %s', async (_what, edit) => {
+    ['Direct', { mode: 'direct' }],
+    ['Copy', { mode: 'copy' }],
+  ])('sends no mode, and leaves the key alone: %s', async (_what, edit) => {
     const at = await form(edit, { forbid: [{ action: 'permissions' }] });
     await describeIt('Does the odd jobs');
     await save();
     expect(at.puts).toHaveLength(1);
     expect(at.puts[0].description).toBe('Does the odd jobs');
     expect(at.puts[0]).not.toHaveProperty('mode');
-    expect(at.puts[0]).not.toHaveProperty('box');
     expect(at.lines).toEqual([]);
-    expect([at.agent.mode, at.agent.box]).toEqual(['mode' in edit ? edit.mode : '', 'box' in edit ? edit.box : 'asker']);
+    expect(at.agent.mode).toEqual('mode' in edit ? edit.mode : '');
     expect(at.closed).toBe(true);
   });
 });
 
-it('Change permissions switched off leaves the box out, so a turn with none still starts', async () => {
+it('Change permissions switched off takes the whole level', async () => {
   const at = await form();
   await click(q('[name="may-permissions"]'));
   await save();
-  expect(at.lines).toEqual([{ forbid: [{ action: 'permissions', except: ['box'] }] }]);
-  expect(at.puts[0]).not.toHaveProperty('box');
+  expect(at.lines).toEqual([{ forbid: [{ action: 'permissions' }] }]);
 });
 
-it('the line of an agent says its mode and its box', async () => {
+it('the line of an agent says its mode', async () => {
   const line = async (a: Partial<SavedAgent>) => {
     const { container } = await render(<AgentsColumn agents={[{ ...UPGRADED, ...a } as SavedAgent]} foot={{ nav: {} } as never} />);
     const text = container.querySelector('[data-agent="codex"] .row-line')!.textContent;
     unmountAll();
     return text;
   };
-  expect(await line({})).toBe('Follows the workspace, box as whoever asks it · Subscription');
-  expect(await line({ box: undefined })).toBe('Follows the workspace · Subscription');
-  expect(await line({ mode: 'direct', box: 'none' })).toBe('Direct, no box · Subscription');
+  expect(await line({})).toBe('Follows the workspace · Subscription');
+  expect(await line({ mode: 'direct' })).toBe('Direct · Subscription');
   expect(await line({ mode: 'copy' })).toBe('Copy · Subscription');
 });
 
-it('the Agents page gives the box its own line in the Mode column', async () => {
+it('the Agents page says the mode in its column', async () => {
   const { container } = await render(<AgentsPage agents={[UPGRADED]} foot={{ nav: {} } as never} />);
-  const cell = container.querySelector('[data-agent="codex"] [data-col="Mode"]')!;
-  expect(cell.querySelector('span')!.innerHTML).toBe('Follows the workspace,<br>box as whoever asks it');
-  expect(cell.querySelector('span')!.title).toBe('It has the box only when the agent that asks it has one.');
-  unmountAll();
-  const none = await render(<AgentsPage agents={[{ ...UPGRADED, box: 'none' }]} foot={{ nav: {} } as never} />);
-  expect(none.container.querySelector('[data-col="Mode"] span')!.innerHTML).toBe('Follows the workspace,<br>no box');
+  expect(container.querySelector('[data-agent="codex"] [data-col="Mode"]')!.textContent).toBe('Follows the workspace');
 });
 
 it("an agent's page has no Setup, whatever its home", async () => {
@@ -149,7 +139,7 @@ describe('lines typed', () => {
 });
 
 it('lines that cannot be read: a change of the description alone still saves', async () => {
-  const at = await form({ mode: 'direct', box: 'none' }, null as never);
+  const at = await form({ mode: 'direct' }, null as never);
   await describeIt('New words');
   await save();
   expect(at.puts).toHaveLength(1);

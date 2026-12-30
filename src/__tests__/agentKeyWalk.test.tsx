@@ -51,10 +51,10 @@ function dice(seed: number) {
 const text = (r: PolicyRule) => JSON.stringify([r.action, r.on ?? '', r.except ?? []]);
 const exact = (p: KeyPolicy) => ({ allow: p.allow?.map(text).sort(), forbid: (p.forbid ?? []).map(text).sort() });
 const whole = (r: PolicyRule, l: string) => r.action === l && !r.on;
-const switched = (p: KeyPolicy, l: Level, may: boolean, none: boolean): KeyPolicy => {
+const switched = (p: KeyPolicy, l: Level, may: boolean): KeyPolicy => {
   if (may && p.allow) return p;
   const rest = (p.forbid ?? []).filter((r) => !whole(r, l));
-  return { ...p, forbid: may ? rest : [...rest, l === 'permissions' && none ? { action: l, except: ['box'] } : { action: l }] };
+  return { ...p, forbid: may ? rest : [...rest, { action: l }] };
 };
 // The words, each written out.
 const SAYS: Record<string, string> = {
@@ -120,9 +120,9 @@ function service(policy: KeyPolicy, agent: Partial<SavedAgent>) {
 async function walk(seed: number, editing: boolean) {
   const pick = dice(seed);
   const start = pick(POLICIES);
-  const svc = service(start, { mode: pick(['direct', 'direct', 'copy', ''] as const), box: pick(['', 'none', 'asker'] as const) });
+  const svc = service(start, { mode: pick(['direct', 'direct', 'copy', ''] as const) });
   const { at } = svc;
-  const trail: string[] = [editing ? `edit ${JSON.stringify(start)} ${at.agent.mode} box:${at.agent.box ?? ''}` : 'new'];
+  const trail: string[] = [editing ? `edit ${JSON.stringify(start)} ${at.agent.mode}` : 'new'];
   const say = (what = '') => `${what} seed ${seed}: ${trail.join(' > ')}`;
   const { container: c } = await render(
     <AgentsDialog loadHarnesses={async () => HARNESSES} createAgent={svc.create} updateAgent={svc.update} onClose={() => (at.closed = true)}
@@ -138,8 +138,6 @@ async function walk(seed: number, editing: boolean) {
   let typed: { lines: KeyPolicy | null } | null = null;
   let mode: string = editing ? at.agent.mode! : 'direct';
   let from = '';
-  // It is no part of the form, and no save changes it.
-  const box = editing ? at.agent.box! : '';
   // What a save that went half through did to the key: from these lines to those.
   let did: { from: KeyPolicy; to: KeyPolicy } | null = null;
   const same = (a: KeyPolicy, b: KeyPolicy) => JSON.stringify(exact(a)) === JSON.stringify(exact(b));
@@ -149,7 +147,7 @@ async function walk(seed: number, editing: boolean) {
     if (typed && !typed.lines) return null;
     const pkg = PACKAGES.find((p) => p.package === from)?.needs?.policy;
     let p = typed ? typed.lines! : editing ? startOf(key) : (pkg ?? {});
-    for (const l of LEVELS) if (given[l] !== undefined) p = switched(p, l, given[l], box !== '' && mode !== 'copy');
+    for (const l of LEVELS) if (given[l] !== undefined) p = switched(p, l, given[l]);
     return p;
   };
   const unread = () => editing && !at.seen;
@@ -248,7 +246,7 @@ async function walk(seed: number, editing: boolean) {
       if (at.calls.length === 2) expect(at.calls, say('order')).toEqual(['key', 'agent']);
       if (typed && !typed.lines) expect([at.closed, at.calls], say()).toEqual([false, []]);
       else if (at.closed) {
-        if (editing) expect([at.agent.mode, at.agent.box], say('agent')).toEqual([mode, box]);
+        if (editing) expect(at.agent.mode, say('agent')).toEqual(mode);
         const holds = editing ? at.key.policy! : at.made!;
         // The one case left alone: nothing to change, and a change elsewhere the
         // form had not read.
