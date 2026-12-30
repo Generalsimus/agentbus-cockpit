@@ -31,6 +31,7 @@ export const HomeLogins: React.FC<Props> = (props) => {
               <tr key={r.id}>
                 <td title={r.id}>{r.name || r.id}{!r.online && <div className="dim">offline</div>}</td>
                 <Login
+                  onAgent
                   machine={r}
                   agentName={props.agent.name?.trim()}
                   report={props.unconfirmed ? undefined : homeLoginOf(r, props.agent)}
@@ -59,7 +60,8 @@ const Login: React.FC<{
   machine: RunnerInfo;
   agentName?: string;
   report?: RunnerHomeLogin;
-}> = ({ machine, agentName, report }) => {
+  onAgent?: boolean; // on the agent's page, where a turn's error sends the person
+}> = ({ machine, agentName, report, onAgent }) => {
   const login = homeLoginState(report);
   const where = machine.name || machine.id;
   return (
@@ -67,10 +69,12 @@ const Login: React.FC<{
       <span className={login === 'yes' ? 'ok' : login === 'no' ? 'bad' : 'dim'}>{login}</span>
       {report?.reason && <span className="dim"> · {reasonWords(report.reason)}</span>}
       {report?.home && <div className="dim">{report.home}</div>}
-      {login === 'no' && report?.line?.trim() && (
+      {/* A login that ran out can still read yes: the tool finds out only as it calls
+          its model. The turn's error then sends the person here for the line. */}
+      {(login === 'no' || (login === 'yes' && onAgent)) && report?.line?.trim() && (
         <>
-          <div>
-            Run as yourself on {where}{' '}
+          <div className={login === 'yes' ? 'dim' : undefined}>
+            {login === 'yes' ? 'If a turn says it no longer works, run' : 'Run'} as yourself on {where}{' '}
             <CopyButton key={report.line} text={report.line} label={`Copy login command for ${agentName || report.agent} (${harnessName(report.harness)}) on ${where}`} />
           </div>
           <code className="home-line">{report.line}</code>

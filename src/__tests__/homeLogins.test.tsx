@@ -120,8 +120,10 @@ describe('logins in an agent’s own home', () => {
     expect(rows()[3].textContent).toContain('unknown · stale');
     expect(rows()[0].textContent).toContain(home.home);
     expect(rows()[0].textContent).toContain('Run as yourself on mac');
-    expect([...container.querySelectorAll('.home-logins code')].map((c) => c.textContent)).toEqual([line]);
-    expect(container.querySelectorAll('.home-logins button')).toHaveLength(1);
+    expect([...container.querySelectorAll('.home-logins code')].map((c) => c.textContent)).toEqual([line, 'already signed in']);
+    expect(container.querySelectorAll('.home-logins button')).toHaveLength(2);
+    // A login that ran out can still read yes, and the turn's error sends the person here.
+    expect(rows()[1].textContent).toContain('If a turn says it no longer works, run as yourself on box');
   });
 
   it('only shows the home table for an agent on a plan in its own home', async () => {
@@ -217,6 +219,7 @@ describe('logins in an agent’s own home', () => {
     expect(rows()[0].querySelector('.home-line')?.textContent).toBe(line);
     expect(rows()[1].cells[0].textContent).toContain('Writer');
     expect(rows()[1].cells[1].textContent).toContain('yes');
+    expect(rows()[1].querySelector('.home-line, button')).toBeNull();
     expect(rows()[2].cells[0].textContent).toContain('a1');
     expect(rows()[2].cells[0].textContent).toContain('Claude Code');
     expect(rows()[2].cells[1].textContent).toContain('unknown');
@@ -376,7 +379,7 @@ describe('logins in an agent’s own home', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(SETTLE_MS)));
     await flush();
     expect(rows()[0].cells[1].textContent).toContain('yes');
-    expect(rows()[0].querySelector('button')).toBeNull();
+    expect(rows()[0].cells[1].textContent).toContain('If a turn says it no longer works');
     expect(container.querySelector('.row.agent [data-state="needs"]')).toBeNull();
     // The probe can expire without a runner event while the stream stays up.
     runner = machine('mac', [{ ...home, login: 'unknown', reason: 'stale' }]);
