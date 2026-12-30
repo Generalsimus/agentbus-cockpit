@@ -15,7 +15,6 @@ import { Row, RowAction, Rows } from './Row';
 import { agentHome, loginOfAgent } from '../data/agentHome';
 import type { ApiKeysApi } from '../data/apiKeys';
 import type { ListFeed } from '../data/listEvents';
-import { AGENT_MODE_WORD, agentMode } from '../data/agentMode';
 import { formatWhen } from '../utils/format';
 import { harnessName } from '../words';
 
@@ -73,7 +72,7 @@ const AgentsList: React.FC<AgentsListProps & { wide?: boolean }> = ({
     <>
       {agents.length === 0 && !reading && <p className="empty agents-empty">No agents yet.</p>}
       {agents.length > 0 && (
-        <Rows label="Agents" columns={wide ? ['Mode', 'Access', 'Model', 'Plan'] : undefined}>
+        <Rows label="Agents" columns={wide ? ['Access', 'Model', 'Plan'] : undefined}>
           {agents.map((a) => {
             const usage = usageOf(a, subscriptions, machines);
             const plan = usage?.length ? (
@@ -90,7 +89,7 @@ const AgentsList: React.FC<AgentsListProps & { wide?: boolean }> = ({
                 name={a.name}
                 status={<AgentStatus agent={a} signIn={signInOf(a, secrets, machines)} onOpen={onOpenSignIn && (() => onOpenSignIn(a))} />}
                 line={wide ? roleLine(a) : <span title={roleLine(a) || undefined}>{savedLine(a)}</span>}
-                data={wide ? [modeWord(a), accessWord(a), a.model || undefined, plan] : plan ? [plan] : []}
+                data={wide ? [accessWord(a), a.model || undefined, plan] : plan ? [plan] : []}
                 on={selectedAgentId === a.id}
                 onSelect={onSelectAgent && (() => onSelectAgent(a.id))}
                 actions={
@@ -160,7 +159,6 @@ const AgentPane: React.FC<{ agent: SavedAgent; onClose: () => void; unconfirmed?
       <Facts
         of={[
           ['Tool', harnessName(a.harness)],
-          ['Mode', modeWord(a)],
           ['Access', accessWord(a)],
           ['Model', a.model],
           ['Plan', plan.map((p) => <div key={p.window}>{planLine(p, now)}</div>)],
@@ -256,10 +254,8 @@ function agentMark(a: SavedAgent): string {
 const ACCESS_WORDS: Record<string, string> = { subscription: 'Subscription', openrouter: 'OpenRouter', api: 'API key' };
 const accessWord = (a: SavedAgent) => ACCESS_WORDS[a.access] ?? a.access;
 
-// A saved agent's mode, access and model, such as "Copy · subscription · haiku".
-const savedLine = (a: SavedAgent) => [modeWord(a), accessWord(a), a.model].filter(Boolean).join(' · ');
-
-const modeWord = (a: SavedAgent) => AGENT_MODE_WORD[agentMode(a) ?? ''];
+// A saved agent's access and model, such as "Subscription · haiku".
+const savedLine = (a: SavedAgent) => [accessWord(a), a.model].filter(Boolean).join(' · ');
 
 // A saved agent's role in one line: the first of its description, which holds
 // the whole of its instructions.

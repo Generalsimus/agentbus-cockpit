@@ -189,7 +189,7 @@ export const SessionsColumn: React.FC<SessionsColumnProps> = ({
           );
           const isEditing = editing === s.id && !!onRename;
           // Archived, old, running and how its last turn ended, in the row's
-          // status slot. The mode is the agent's, on its row.
+          // status slot.
           const status = (
             <SessionStatus
               running={running}

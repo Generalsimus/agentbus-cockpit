@@ -41,16 +41,13 @@ function row(id: string, fields: Partial<SessionSummary> & { agent_id?: string }
 }
 const asked = (by: string) => ({ origin: { kind: 'asked' as const, session: by, turn: `${by}-T` } });
 
-describe('1. the Agents column: mode in words, role on hover', () => {
-  it('each row says its mode, access and model, and its role on hover', async () => {
+describe('1. the Agents column: access and model, role on hover', () => {
+  it('each row says its access and model, never a mode, and its role on hover', async () => {
     const r = await render(<AgentsColumn foot={{ nav: {} }} agents={AGENTS} />);
     const line = (id: string) => r.container.querySelector(`[data-agent="${id}"] .row-line > span`)!;
-    expect(line('a_cto').textContent).toMatch(/^Direct · /);
+    expect(line('a_cto').textContent).toMatch(/^Subscription/);
     expect(line('a_cto').getAttribute('title')).toBe('Plans the work and asks the others');
-    expect(line('a_b').textContent).toMatch(/^Copy · /);
-    expect(line('a_r').textContent).toMatch(/^Copy · /);
-    // An agent with no mode: none is said.
-    expect(line('a_old').textContent).not.toMatch(/Copy|Direct/);
+    for (const a of AGENTS) expect(line(a.id).textContent).not.toMatch(/Copy|Direct/);
     expect(line('a_b').textContent).not.toContain('Writes the code');
   });
 });

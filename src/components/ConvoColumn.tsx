@@ -12,7 +12,6 @@ import { folderLabel, sessionFolderRef, useFolders } from '../data/folders';
 import { LiveLine } from './LiveLine';
 import { doingLook, kindOf, nodeTitle, sessionTitle, SHELL_HARNESS, TreeNode, turnsBelow } from '../data/tree';
 import { sessionAgent } from '../data/sessionAgent';
-import { MODE_WORD } from '../data/agentMode';
 import { bangLine, turnCommand } from '../data/commands';
 import { TitleEdit } from './TitleEdit';
 import { ArrowDownIcon, CopyButton, PencilIcon, SessionStatus } from './Icons';
@@ -31,7 +30,7 @@ import { KeyLinks, Notice } from './Notice';
 import { hasError } from './TurnError';
 import { nameWords, stepTitle } from '../data/automations';
 import { RunLink } from './RunLink';
-import { NO_FOLDER, PRODUCT, SESSION, SESSIONS, STATE } from '../words';
+import { NO_FOLDER, OLD_COPY, PRODUCT, SESSION, SESSIONS, STATE } from '../words';
 import { formatDuration, formatWhen } from '../utils/format';
 import { commandsAfter } from '../data/shell';
 import { BackButton } from './BackButton';
@@ -259,7 +258,7 @@ export function refusalText(msg: string, agentId?: string, agentName?: string): 
 // None when a Direct session names no folder.
 export function sessionWhere(place: SessionPlace, folder: string | undefined, machine?: string): { text: string; tip?: string } | null {
   if (place === 'none') return { text: NO_FOLDER, tip: `Works in scratch files${machine ? ` on ${machine}` : ''}` };
-  if (place !== 'direct') return { text: MODE_WORD[place] };
+  if (place !== 'direct') return { text: OLD_COPY };
   if (!folder) return null;
   return { text: folder.replace(/\/+$/, '').split('/').pop() || folder, tip: `Works in ${folder} as it is` };
 }
@@ -563,9 +562,6 @@ export interface Pending {
   error?: string;
   // How it failed (sendFailure in data/unsent.ts).
   failure?: SendFailure;
-  // Refused because the session gives more room than its agent's mode
-  // (data/agentMode.ts): the agent, whose dialog the card links to.
-  modeAgent?: string;
   // What it was sent with: the agent it named, if any.
   agent?: string;
   // A turn only the record lists (another agent's, a delivered result, another
@@ -1920,8 +1916,7 @@ export const ConvoColumn: React.FC<ConvoColumnProps> = ({
             >
               {session.title}
             </div>
-            {/* The same status slot as the list card, less the mode, which the
-                label after the agent says: a lock when archived, and the
+            {/* The same status slot as the list card, less the mode: a lock when archived, and the
                 latest turn's state as an icon. Not whether it is old: that
                 follows the list's clock, and its card there says it. */}
             <SessionStatus lock={archived ? 'Archived' : null} state={state} />
@@ -1939,7 +1934,7 @@ export const ConvoColumn: React.FC<ConvoColumnProps> = ({
               </span>
             )}
             {/* Where the session runs, as a fact: its folder, or the kind of
-                copy. A label, not a control: the agent's mode decides it. */}
+                copy. A label, not a control. */}
             {where && (
               <span className="c-agent c-where" title={where.tip}>
                 {where.text}

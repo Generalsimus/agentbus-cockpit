@@ -107,3 +107,6 @@ export const TOOL_STATE = {
   refused: 'refused',
   maybeRefused: 'possibly refused',
 } as const;
+
+// Where an old session worked, before Copy was retired (0.7.7).
+export const OLD_COPY = 'Copy';

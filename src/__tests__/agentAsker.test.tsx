@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// An agent the upgrade to 0.7.6 made: no mode (it works in its workspace's). The
-// line says so in words, the form does not offer it, and a save never sends it.
+// An agent the upgrade to 0.7.6 made: no mode (it works in its workspace's). No
+// screen says a mode, the form does not offer one, and a save never sends it.
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AgentsColumn, AgentsPage } from '../components/AgentsColumn';
@@ -82,34 +82,16 @@ it('Change permissions switched off takes the whole level', async () => {
   expect(at.lines).toEqual([{ forbid: [{ action: 'permissions' }] }]);
 });
 
-it('the line of an agent says its mode', async () => {
-  const line = async (a: Partial<SavedAgent>) => {
-    const { container } = await render(<AgentsColumn agents={[{ ...UPGRADED, ...a } as SavedAgent]} foot={{ nav: {} } as never} />);
-    const text = container.querySelector('[data-agent="codex"] .row-line')!.textContent;
-    unmountAll();
-    return text;
-  };
-  expect(await line({})).toBe('Follows the workspace · Subscription');
-  expect(await line({ mode: 'direct' })).toBe('Direct · Subscription');
-  expect(await line({ mode: 'copy' })).toBe('Copy · Subscription');
-});
-
-it('the Agents page says the mode in its column', async () => {
-  const { container } = await render(<AgentsPage agents={[UPGRADED]} foot={{ nav: {} } as never} />);
-  expect(container.querySelector('[data-agent="codex"] [data-col="Mode"]')!.textContent).toBe('Follows the workspace');
-});
-
-it("an agent's page has no Setup, whatever its home", async () => {
-  for (const home of ['person', 'agent'] as const) {
-    window.history.replaceState(null, '', '/agents#codex');
-    const { container } = await render(<AgentsPage agents={[{ ...UPGRADED, mode: 'direct', home }]} foot={{ nav: {} } as never} />);
-    const facts = factsOf(container.querySelector('.info-panel')!);
-    expect(facts.get('Mode')!.textContent).toContain('Direct');
-    expect(facts.has('Setup')).toBe(false);
-    expect(container.querySelector('.info-panel')!.textContent).not.toMatch(/your own setup/i);
-    unmountAll();
-    window.history.replaceState(null, '', '/');
-  }
+it.each(['', 'direct', 'copy', undefined] as const)('no list or page of agents says a mode: %s', async (mode) => {
+  const agent = { ...UPGRADED, mode, model: 'gpt-5' } as SavedAgent;
+  const narrow = await render(<AgentsColumn agents={[agent]} foot={{ nav: {} } as never} />);
+  expect(narrow.container.querySelector('[data-agent="codex"] .row-line')!.textContent).toBe('Subscription · gpt-5');
+  window.history.replaceState(null, '', '/agents#codex');
+  const { container } = await render(<AgentsPage agents={[agent]} foot={{ nav: {} } as never} />);
+  window.history.replaceState(null, '', '/');
+  expect([...container.querySelectorAll('[data-agent="codex"] [data-col]')].map((x) => x.getAttribute('data-col'))).not.toContain('Mode');
+  expect(factsOf(container.querySelector('.info-panel')!).has('Mode')).toBe(false);
+  for (const c of [narrow.container, container]) expect(c.innerHTML).not.toMatch(/Direct\b|Copy ·|Follows the workspace|>Mode</);
 });
 
 // Shows the key's lines as text, types text there if given, and answers with it.
