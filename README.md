@@ -70,7 +70,7 @@ button for it, so people using the cockpit never land there.
 
 - **An agent is a saved setup:** a harness (Claude Code, Codex, Antigravity or OpenCode), how it
   reaches a model, the model, and a key that says what it may do. Each is made from a package.
-  Press **+ New** beside **Agents** to pick one, or a file of your own, and change what you like. Or
+  Press **+ New** beside **Agents** to pick one, and change what you like. Or
   press **Add** in **Packages**, which has general agents and ones with a role.
 - **+ New beside Sessions** starts a session: pick the agent and a folder on one of your machines.
 - **An agent works in your folder itself.** Its edits land there at once.
@@ -110,10 +110,9 @@ and links to that key.
 key is sent once and never shown again. An agent on a subscription uses its harness's own login on
 the machine that runs it.
 
-The agent form is one flat list. **Package** fills it in, and what you change goes over that. A package
-file of your own is checked first: press **Check**, then **Create agent**. A missing model key is
-pasted right under **Access**, and is kept in Keys. **Its key may** says what the agent may do:
-four switches, or **JSON** for the key's policy itself.
+The agent form is one flat list. **Package** fills it in, and what you change goes over that. A missing
+model key is pasted right under **Access**, and is kept in Keys. **Its key may** says what the agent
+may do: four switches, or **JSON** for the key's policy itself.
 
 The agent form's **Model** offers the models the agent's access can use. If that list cannot be
 read, **Refresh** tries again. Left empty, the harness picks its own model. OpenRouter and xAI need

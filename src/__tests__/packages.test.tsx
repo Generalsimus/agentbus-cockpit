@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // A new agent is made from a package (issue 392): the form opens on Claude's, shows
-// its inputs, then the agent's own fields filled from it. Create sends from or file,
+// its inputs, then the agent's own fields filled from it. Create sends from,
 // with (the package's inputs) and only the fields the person changed. The replies are
 // AgentBus 0.7.8's, cut to what the form reads.
 import { act } from 'react';
@@ -79,7 +79,7 @@ function live(over: (call: string, body?: string) => Response | Promise<Response
       const method = init?.method ?? 'GET';
       const text = init?.body === undefined ? undefined : String(init.body);
       const at = url.pathname.replace('/api/v0', '');
-      calls.push({ method, url: url.pathname + url.search, body: text === undefined ? undefined : at === '/packages/check' ? text : JSON.parse(text) });
+      calls.push({ method, url: url.pathname + url.search, body: text === undefined ? undefined : JSON.parse(text) });
       const own = over(`${method} ${at}`, text);
       if (own) return own;
       if (at === '/packages') return Response.json(LIST_REPLY);
@@ -107,7 +107,6 @@ async function dialog(src: LiveDataSource, p: { agents?: SavedAgent[]; onClose?:
       keys={KEYS}
       loadPackages={() => src.listAgentPackages()}
       readPackage={(n) => src.getAgentPackage(n)}
-      checkPackage={(f) => src.checkAgentPackage(f)}
     />
   );
   await flushTurns(4);
@@ -149,11 +148,10 @@ describe('the live source reads packages', () => {
 });
 
 describe('New agent: Package', () => {
-  it('offers a file and each package by title, version and summary, no tool, and opens on Claude', async () => {
+  it('offers each package by title, version and summary, no tool, and opens on Claude', async () => {
     await dialog(live().src);
     expect(selectIn(document, 'package')?.textContent).toBe('Claude');
     expect(await optionsOf(document, 'package')).toEqual([
-      ['file:', 'A file', false],
       ['agy', 'AntigravityA general agent on the Antigravity CLI, with no special role.', false],
       ['builder', 'BuilderBuilds one scoped piece of work.', false],
       ['claude', 'ClaudeA general agent on Claude Code, with no special role.', false],
@@ -360,104 +358,17 @@ describe('what a package needs of a machine', () => {
   });
 });
 
-describe('a package file', () => {
-  const FILE = 'package: mine\nkind: agent\nversion: 1\n';
-  const mine = (more: object = {}) => ({ ...whole('mine', { title: 'Mine', inputs: WRITER_INPUTS, needs: { policy: { forbid: [{ action: 'send' }] } }, spec: { name: 'Mine', harness: 'claude', access: 'subscription', mode: 'direct', description: '$inputs.tone' } }), ...more });
-  const checks = (calls: Call[]) => calls.filter((c) => c.url === '/api/v0/packages/check').map((c) => c.body);
-  const answers = (reply: object, status = 200) => live((call) => (call === 'POST /packages/check' ? Response.json(reply, { status }) : undefined));
-
-  it('is pasted and checked, then fills the form, and goes as file with no from', async () => {
-    const { src, calls } = answers({ valid: true, package: mine() });
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    // Nothing stands for the file yet: no field, and nothing to create.
-    expect([q('[name="name"]'), saveBtn().textContent, saveBtn().disabled]).toEqual([null, 'Check', true]);
-    await type('file', FILE);
-    await submit();
-    expect(checks(calls)).toEqual([FILE]);
-    expect(posts(calls)).toEqual([]);
-    expect([inputValue('name'), saveBtn().textContent]).toEqual(['Mine', 'Create agent']);
-    expect(q('[name="may-send"]')!.getAttribute('aria-checked')).toBe('false');
-    await choose(document, 'input-tone', 'calm');
-    await submit();
-    expect(posts(calls).map((c) => c.body)).toEqual([{ file: FILE, with: { tone: 'calm' } }]);
-  });
-
-  it.each([
-    ['a refusal', { valid: false, field: 'spec.harness', error: 'spec.harness: harness must be claude, codex, agy or opencode' }, 200, 'spec.harness: harness must be claude, codex, agy or opencode'],
-    ['a failed check', { error: 'the body is over 64 KiB' }, 413, 'the body is over 64 KiB'],
-    ['a package of another kind', { valid: true, package: { ...mine(), kind: 'tool' } }, 200, 'kind: tool makes no agent'],
-  ])('%s shows as it is, by the file, and makes nothing', async (_what, reply, status, words) => {
-    const { src, calls } = answers(reply, status);
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    await type('file', FILE);
-    await submit();
-    expect(q('textarea[name="file"]')!.closest('.nd-field')!.querySelector('.form-error')?.textContent).toBe(words);
-    expect([q('[name="name"]'), saveBtn().textContent]).toEqual([null, 'Check']);
-    expect(posts(calls)).toEqual([]);
-    await type('file', `${FILE}#`);
-    expect(q('.form-error')).toBeNull();
-  });
-
-  it('changed after its check is checked again, and keeps what was typed for the inputs it still takes', async () => {
-    let now = mine();
-    const { src, calls } = live((call) => (call === 'POST /packages/check' ? Response.json({ valid: true, package: now }) : undefined));
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    await type('file', FILE);
-    await submit();
-    await choose(document, 'input-tone', 'calm');
-    await type('input-model', 'opus');
-    await type('file', `${FILE}#`);
-    expect([q('[name="name"]'), saveBtn().textContent]).toEqual([null, 'Check']);
-    now = mine({ inputs: { ...WRITER_INPUTS, properties: { ...WRITER_INPUTS.properties, tone: { ...WRITER_INPUTS.properties.tone, enum: ['loud'] } } } });
-    await submit();
-    await submit();
-    expect(posts(calls)[0].body).toEqual({ file: `${FILE}#`, with: { model: 'opus' } });
-  });
-
-  it('drops what was typed for an input it no longer has, also when the input comes back', async () => {
-    let now = mine();
-    const { src, calls } = live((call) => (call === 'POST /packages/check' ? Response.json({ valid: true, package: now }) : undefined));
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    await type('file', FILE);
-    await submit();
-    await type('input-model', 'opus');
-    now = mine({ inputs: { type: 'object', properties: { tone: WRITER_INPUTS.properties.tone } } });
-    await type('file', `${FILE}#`);
-    await submit();
-    now = mine();
-    await type('file', `${FILE}##`);
-    await submit();
-    await submit();
-    expect(posts(calls)[0].body).toEqual({ file: `${FILE}##` });
-  });
-
-  it('and back to a listed package sends no file', async () => {
-    const { src, calls } = answers({ valid: true, package: mine() });
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    await type('file', FILE);
-    await submit();
-    await choose(document, 'package', 'claude');
-    expect(q('textarea[name="file"]')).toBeNull();
-    await submit();
-    expect(posts(calls)[0].body).toEqual({ from: { package: 'claude' } });
-  });
-});
-
-describe('a file from the disk', () => {
+describe('a file of one’s own', () => {
   it('is not asked for anywhere in the form, for a new agent or a saved one', async () => {
     const none = () => {
       expect(q('[name="description"]')).not.toBeNull();
-      expect(q('input[type="file"]')).toBeNull();
+      expect(q('input[type="file"], [name="file"]')).toBeNull();
       expect(q('')!.textContent).not.toMatch(/from file/i);
     };
     const { src } = live();
     await dialog(src);
     none();
+    expect((await optionsOf(document, 'package')).map((o) => o[1]).join()).not.toMatch(/file/i);
     unmountAll();
     await dialog(src, { edit: { id: 'ag_1', name: 'x', harness: 'claude', access: 'subscription', from: { package: 'mine', version: 1, source: 'file' } } as SavedAgent });
     none();
@@ -480,18 +391,6 @@ describe('a package on its way', () => {
     };
     return { ...l, answer };
   };
-
-  it('does not take the place of a file picked before the list came', async () => {
-    let list: (r: Response) => void = () => undefined;
-    const { src, calls } = live((call) => (call === 'GET /packages' ? new Promise<Response>((go) => (list = go)) : undefined));
-    await dialog(src);
-    await choose(document, 'package', 'file:');
-    await type('file', 'package: mine');
-    await act(async () => list(Response.json(LIST_REPLY)));
-    await flushTurns(4);
-    expect(inputValue('file')).toBe('package: mine');
-    expect(calls.some((c) => c.url === '/api/v0/packages/agent/claude')).toBe(false);
-  });
 
   it('holds Create until it is read, and never sends the one before', async () => {
     const { src, calls, answer } = held();

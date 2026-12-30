@@ -260,22 +260,21 @@ describe('nothing typed is lost', () => {
     expect(name().value).toBe('Builder');
   });
 
-  it("a new agent's file, its inputs and its edits stay while another page is open over the form", async () => {
+  it("a new agent's package, its inputs and its edits stay while another page is open over the form", async () => {
     const mine = { ...CLAUDE, package: 'mine', inputs: { properties: { tone: { type: 'string' } } }, spec: { ...CLAUDE.spec, name: 'mine', description: '$inputs.tone' } };
-    const s = service((call) => (call === 'POST /packages/check' ? json({ valid: true, package: mine }) : undefined));
+    const s = service((call) => (call === 'GET /packages' ? json({ packages: [CLAUDE, mine] }) : call === 'GET /packages/agent/mine' ? json(mine) : undefined));
     const c = await open('/agents');
     const field = (name: string) => c.querySelector(`.agent-form [name="${name}"]`) as HTMLInputElement;
     await click(c.querySelector('.add-agent'));
-    await choose(c, 'package', 'file:');
-    await type(field('file'), '{"package": "mine"}');
-    await submit(c);
+    await choose(c, 'package', 'mine');
+    await flushTurns();
     await type(field('input-tone'), 'calm');
     await type(field('name'), 'Mine two');
     await back('/models');
     await back('/agents');
-    expect([field('file').value, field('input-tone').value, field('name').value]).toEqual(['{"package": "mine"}', 'calm', 'Mine two']);
+    expect([field('input-tone').value, field('name').value]).toEqual(['calm', 'Mine two']);
     await submit(c);
-    expect(sent(s, 'POST /agents').map((x) => x.body)).toEqual([{ file: '{"package": "mine"}', with: { tone: 'calm' }, name: 'Mine two' }]);
+    expect(sent(s, 'POST /agents').map((x) => x.body)).toEqual([{ from: { package: 'mine' }, with: { tone: 'calm' }, name: 'Mine two' }]);
   });
 
   const openForm = async (c: HTMLElement) => {

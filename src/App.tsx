@@ -2333,7 +2333,6 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       loadModels={dataSource.getModels ? loadModels : undefined}
       loadPackages={dataSource.listAgentPackages ? loadPackages : undefined}
       readPackage={dataSource.getAgentPackage ? readPackage : undefined}
-      checkPackage={dataSource.checkAgentPackage?.bind(dataSource)}
       edit={agentsDialog.edit}
       kept={agentDraft}
       keys={keysApi}
