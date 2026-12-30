@@ -8,7 +8,7 @@ import { AgentsColumn, AgentsPage } from '../components/AgentsColumn';
 import { AgentsDialog } from '../components/AgentsDialog';
 import { ApiKey, ApiKeysApi, KeyPolicy } from '../data/apiKeys';
 import { AgentFields, Harness, SavedAgent } from '../types';
-import { click, flush, render, unmountAll } from './helpers';
+import { click, factsOf, flush, render, unmountAll } from './helpers';
 
 const HARNESSES = [{ name: 'codex', label: 'Codex', found: true, access: [{ kind: 'subscription', models: [] }] } as unknown as Harness];
 const ROOT: ApiKey = { id: 'key_00000000000000aa', name: 'first key', policy: {}, version: 1, inherits: [] };
@@ -109,23 +109,17 @@ it('the Agents page gives the box its own line in the Mode column', async () => 
   expect(none.container.querySelector('[data-col="Mode"] span')!.innerHTML).toBe('Follows the workspace,<br>no box');
 });
 
-it("an agent's page says in one plain line what it has that a new one does not get", async () => {
-  const setup = async (a: Partial<SavedAgent>) => {
+it("an agent's page has no Setup, whatever its home", async () => {
+  for (const home of ['person', 'agent'] as const) {
     window.history.replaceState(null, '', '/agents#codex');
-    const { container } = await render(<AgentsPage agents={[{ ...UPGRADED, ...a } as SavedAgent]} foot={{ nav: {} } as never} />);
-    const pane = container.querySelector('.info-panel')!;
-    expect(pane.querySelector('input, select, [role="switch"], [role="radio"]')).toBeNull();
-    const said = [...pane.querySelectorAll('.kvs > span')].filter((x) => x.textContent === 'Setup').map((x) => x.nextElementSibling!.textContent);
+    const { container } = await render(<AgentsPage agents={[{ ...UPGRADED, mode: 'direct', home }]} foot={{ nav: {} } as never} />);
+    const facts = factsOf(container.querySelector('.info-panel')!);
+    expect(facts.get('Mode')!.textContent).toContain('Direct');
+    expect(facts.has('Setup')).toBe(false);
+    expect(container.querySelector('.info-panel')!.textContent).not.toMatch(/your own setup/i);
     unmountAll();
     window.history.replaceState(null, '', '/');
-    return said;
-  };
-  expect(await setup({ mode: 'direct', home: 'person', box: undefined })).toEqual(['Uses your own setup']);
-  expect(await setup({ mode: 'direct', home: 'person', box: 'none' })).toEqual(['Uses your own setup, no box']);
-  expect(await setup({ home: 'person' })).toEqual(['Uses your own setup, box as whoever asks it']);
-  expect(await setup({ mode: 'direct', home: 'agent', box: 'none' })).toEqual(['No box']);
-  // A new one.
-  expect(await setup({ mode: 'direct', home: 'agent', box: undefined, login: 'home' })).toEqual([]);
+  }
 });
 
 // Shows the key's lines as text, types text there if given, and answers with it.

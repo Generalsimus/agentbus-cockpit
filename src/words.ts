@@ -23,9 +23,6 @@ export const AGENT_HELP = {
   },
 } as const;
 
-// Where a Direct agent works.
-export const IN_FOLDER = 'It works in the folder itself, so its edits land there at once.';
-
 // One name for a list of turns: the API's "session". Never "conversation" or
 // "chat" on screen.
 export const SESSION = 'session';

@@ -164,7 +164,6 @@ const AgentPane: React.FC<{ agent: SavedAgent; onClose: () => void; unconfirmed?
           ['Access', accessWord(a)],
           ['Model', a.model],
           ['Plan', plan.map((p) => <div key={p.window}>{planLine(p, now)}</div>)],
-          ['Setup', setupLine(a)],
           ['Package', a.from && `${a.from.package} v${a.from.version}`],
           ['Its key', a.key_id && <code>{a.key_id}</code>],
           ['Made', formatWhen(a.created)],
@@ -278,13 +277,6 @@ const modeCell = (a: SavedAgent) => {
   );
 };
 const boxHelp = (a: SavedAgent) => (a.box ? AGENT_HELP.boxes[a.box] : undefined);
-
-// What an agent has that a new one does not get, in one line, for its page: the
-// person's own setup, and its box. Nothing for any other.
-const setupLine = (a: SavedAgent) => {
-  const line = [agentHome(a) === 'person' && 'uses your own setup', boxWord(a)].filter(Boolean).join(', ');
-  return line && <span title={boxWord(a) && boxHelp(a)}>{line[0].toUpperCase() + line.slice(1)}</span>;
-};
 
 // A saved agent's role in one line: the first of its description, which holds
 // the whole of its instructions.

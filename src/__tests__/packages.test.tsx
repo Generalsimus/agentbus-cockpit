@@ -161,7 +161,7 @@ describe('New agent: Package', () => {
     await click(selectIn(document, 'package'));
     expect(document.querySelector('[role="option"][data-value="agy"] .tag')?.textContent).toBe('v3');
     expect(q('[name="harness"], [data-harness], [name="from"]')).toBeNull();
-    expect(fieldNames()).toEqual(['Package', 'Name', 'Access', 'Model (optional)', 'Description (optional)', 'Setup', 'Its key may']);
+    expect(fieldNames()).toEqual(['Package', 'Name', 'Access', 'Model (optional)', 'Description (optional)', 'Its key may']);
   });
 
   it('Create with nothing touched sends the package alone', async () => {

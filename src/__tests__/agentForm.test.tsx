@@ -172,14 +172,13 @@ describe('the help', () => {
 
 describe('Setup', () => {
   it.each([undefined, { id: 'a_1', name: 'Rex', harness: 'claude', access: 'subscription', mode: 'direct' } as SavedAgent])(
-    'holds where it works and nothing to choose, between Description and the key: %#',
+    'is not in the form: the key comes right after Description: %#',
     async (edit) => {
       await form(edit && { edit: { ...edit, key_id: ROOT.id } });
-      const setup = q('[role="group"][aria-label="Setup"]')!;
-      expect(setup.previousElementSibling!.querySelector('[name="description"]')).not.toBeNull();
-      expect(setup.nextElementSibling!.classList).toContain('agent-key');
-      expect([...setup.children].map((x) => x.textContent)).toEqual(['Setup', 'It works in the folder itself, so its edits land there at once.']);
-      expect(setup.querySelector('button, input, select, [role]')).toBeNull();
+      const key = q('.agent-key')!;
+      expect(key.previousElementSibling!.querySelector('[name="description"]')).not.toBeNull();
+      expect(document.querySelector('.agent-form')!.textContent).not.toMatch(/Setup|works in the folder/);
+      expect(q('[aria-label="Setup"]')).toBeNull();
     },
   );
 });

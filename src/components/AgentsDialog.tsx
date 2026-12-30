@@ -4,7 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { Button, Combo, ComboChoice, FieldLabel, Seg, Select } from "./Controls";
 import { Dialog, DialogActions, DialogBody } from "./Dialog";
 import { KeyLinks, Loading, Notice, WithCode } from "./Notice";
-import { accessHelp, accessLabel, AGENT_HELP, harnessName, IN_FOLDER, KEPT, PRODUCT } from "../words";
+import { accessHelp, accessLabel, AGENT_HELP, harnessName, KEPT, PRODUCT } from "../words";
 import { agentMode, DEFAULT_AGENT_MODE } from "../data/agentMode";
 import { loginToBe } from "../data/agentHome";
 import { AccessOption, AgentFields, Harness, ModelList, RunnerInfo, SavedAgent, SecretStatus } from "../types";
@@ -23,10 +23,9 @@ import { readRoleFile, readText } from "../data/roleFile";
 // never changes what is above it. A new agent is made from a package, one of the list
 // or a file of the person's own, so the form starts with it and its inputs; on edit
 // with the harness. Then Name (the package's until the person types one), Access (only
-// what the harness offers) with what is wrong with it, Model, Description, Setup and
-// what its key may. Its mode (data/agentMode.ts) is no choice, so Setup is one line
-// that says where a Direct one works. Its box and its home are AgentBus's to decide:
-// the form neither offers nor sends them, so a saved agent keeps its own. Only what
+// what the harness offers) with what is wrong with it, Model, Description and
+// what its key may. Its mode (data/agentMode.ts), its box and its home are no choice:
+// the form neither offers nor sends them on an edit, so a saved agent keeps its own. Only what
 // works is offered: an access the service marks not available is left out. Its
 // help follows the one rule of PRINCIPLES (words.ts AGENT_HELP). The agents themselves
 // are listed in the left column
@@ -943,12 +942,6 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
                   {roleBusy && <span className="nd-note">Reading…</span>}
                   {roleError && <Notice kind="error" role="alert">{roleError}</Notice>}
                 </div>
-                {mode === "direct" && (
-                  <div className="nd-field ad-setup" role="group" aria-label="Setup">
-                    <FieldLabel name="Setup" />
-                    <span className="nd-note ad-mode">{IN_FOLDER}</span>
-                  </div>
-                )}
                 {keys && (!editing || edit?.key_id) && (
                   <AgentKey
                     at={key}
