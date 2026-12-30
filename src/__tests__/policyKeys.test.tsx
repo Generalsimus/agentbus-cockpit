@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 // AgentBus's own keys (/keys, 0.7.3): the tree of keys, agents' keys
 // told apart, a key made by name with optional lines, lines changed with the
-// version read (a 409 keeps what was typed), a revoke that first shows what it
-// ends and what goes on, a week's cost on a row, a refusal that names its
-// line.
+// version read (a 409 keeps what was typed), no way to remove one, a week's
+// cost on a row, a refusal that names its line.
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -11,7 +10,7 @@ import { ApiKey, KeySignIn, keyTree, policyWords } from '../data/apiKeys';
 import { checkConnection } from '../data/connection';
 import { LiveDataSource } from '../data/LiveDataSource';
 import { formatWhen } from '../utils/format';
-import { click, factsOf, flushTurns, render, unmountAll, untilPopstate } from './helpers';
+import { click, flushTurns, render, unmountAll, untilPopstate } from './helpers';
 
 const BASE = 'http://cockpit.test';
 // A fake value: no one's key.
@@ -28,11 +27,6 @@ const MINE: KeySignIn = { id: 'si_00000000000000e1', key: ROOT.id, label: 'cockp
 const LAPTOP: KeySignIn = { id: 'si_00000000000000e2', key: ROOT.id, label: 'cockpit, Firefox, Dec 21', created: '2026-12-21T08:00:00Z', last_used: '2026-12-21T08:30:00Z' };
 const CI_BROWSER: KeySignIn = { id: 'si_00000000000000e3', key: CHILD.id, label: 'cockpit, Dec 20', created: '2026-12-20T08:00:00Z' };
 const ALL = [ROOT, CHILD, NONE, AGENT];
-
-const MADE = {
-  ends: { keys: [CHILD], agents: [{ id: AGENT.agent, name: 'Writer', key_id: AGENT.id }], automations: [], ons: [], signins: 3 },
-  goes_on: { turns: [{ id: 't_0123456789abcdef', session: 's_0123456789abcdef', state: 'working', asked: '2026-12-22T11:00:00Z' }], ons: [] },
-};
 
 // A fake service. on answers a call before the usual answer.
 function service(keys: ApiKey[] = ALL, on: (method: string, path: string, body?: Record<string, unknown>) => Response | undefined = () => undefined) {
@@ -74,19 +68,12 @@ function service(keys: ApiKey[] = ALL, on: (method: string, path: string, body?:
         return json({ ...made, key: VALUE }, 201);
       }
       if (path === '/api/v0/keys') return json({ keys: kept });
-      const one = /^\/api\/v0\/keys\/(key_\w+)(\/made)?$/.exec(path);
-      if (one && one[2]) return json(MADE);
+      const one = /^\/api\/v0\/keys\/(key_\w+)$/.exec(path);
       if (one && method === 'PATCH') {
         const k = kept.find((x) => x.id === one[1])!;
         if (body.version !== k.version) return json({ error: "the key's policy changed since that version: read it again", version: k.version }, 409);
         Object.assign(k, { policy: body.policy, version: k.version! + 1 });
         return json({ ...k, warnings: body.policy.allow?.some((r: { on?: string }) => r.on === 'Agent::Ghost') ? ['Agent::Ghost names no agent yet'] : undefined });
-      }
-      if (one && method === 'DELETE') {
-        const at = kept.findIndex((k) => k.id === one[1]);
-        if (at < 0) return json({ error: 'no such key, or it is already revoked' }, 404);
-        kept.splice(at, 1);
-        return new Response(null, { status: 204 });
       }
       return json({ error: 'not found' }, 404);
     }),
@@ -291,7 +278,7 @@ describe('making a key', () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(c.querySelector('.key-slow')?.textContent).toContain('A key may have been made.');
+    expect(c.querySelector('.key-slow')?.textContent).toBe('AgentBus has not answered. A key may have been made. You can leave: the list shows it if so. Its value cannot be shown again, so make another. The first stays in the list, unused.');
     expect(make(c).disabled).toBe(true);
     const unload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unload);
@@ -491,61 +478,25 @@ describe('changing lines', () => {
   });
 });
 
-describe('revoking a key', () => {
-  const ask = (c: HTMLElement) => c.querySelector('.key-revoke-ask');
-  it('shows what ends and what goes on before it asks, and opens a turn that goes on', async () => {
+describe('removing a key', () => {
+  it('is not offered on any key, by mouse or keyboard', async () => {
     const s = service();
     const c = await open();
-    await click(row(c, ROOT.id).querySelector('.act-remove'));
-    await flushTurns();
-    expect(s.calls.some((x) => x.path === `/api/v0/keys/${ROOT.id}/made`)).toBe(true);
-    expect(ask(c)?.querySelector('.key-ends')?.textContent).toContain(`key ci, ${CHILD.id}; agent Writer`);
-    expect([...ask(c)!.querySelectorAll('.nd-note > p')].map((p) => p.textContent)).toEqual(['It stops working now, with every key below it.', 'This cannot be undone: make a new key instead.']);
-    expect(ask(c)?.querySelector('.key-goes-on')?.textContent).toBe('t_0123456789abcdef (working). Open one to stop it.');
-    // First, that this browser is one of those signed out; then how many are.
-    expect(ask(c)!.querySelector('.nd-note')!.firstElementChild!.textContent).toBe('This browser is signed in with this key, so you are signed out here. Run agentbus open for a new sign-in link.');
-    expect(factsOf(ask(c)!).get('Signs out')?.textContent).toBe('3 browsers');
-    expect(s.calls.some((x) => x.method === 'DELETE')).toBe(false);
-    await click(ask(c)?.querySelector('.key-open-turn'));
-    await flushTurns();
-    expect(window.location.pathname).toBe('/');
-  });
-
-  it('says which automations stop with it, and nothing where none do or the service does not tell', async () => {
-    const stops = async (automations?: string[]) => {
-      service(ALL, (_m, path) => (path.endsWith('/made') ? json({ ...MADE, ends: { ...MADE.ends, automations } }) : undefined));
-      const c = await open();
-      await click(row(c, NONE.id).querySelector('.act-remove'));
-      await flushTurns();
-      expect(ask(c)!.querySelector('.key-ends')).not.toBeNull();
-      expect(ask(c)!.querySelector<HTMLButtonElement>('.confirm-go')!.disabled).toBe(false);
-      const said = ask(c)!.querySelector('.form-warn')?.textContent;
-      unmountAll();
-      return said;
-    };
-    expect(await stops(['a', 'b', 'c'])).toBe('This stops 3 automations: a, b, c.');
-    expect(await stops(['a'])).toBe('This stops 1 automation: a.');
-    expect(await stops([])).toBeUndefined();
-    expect(await stops()).toBeUndefined();
-  });
-
-  it('revokes, then reads the list again', async () => {
-    const s = service();
-    const c = await open();
-    await click(row(c, NONE.id).querySelector('.act-remove'));
-    await flushTurns();
-    expect(ask(c)?.textContent).not.toContain('signed in');
-    await click([...ask(c)!.querySelectorAll('button')].find((b) => b.textContent === 'Remove')!);
-    await flushTurns();
-    expect(s.calls.filter((x) => x.method === 'DELETE').map((x) => x.path)).toEqual([`/api/v0/keys/${NONE.id}`]);
-    expect(row(c, NONE.id)).toBeNull();
-  });
-
-  it("offers no Remove on an agent's own key: the agent is what is removed", async () => {
-    service();
-    const c = await open();
-    expect(row(c, AGENT.id).querySelector('.act-remove')).toBeNull();
-    expect(row(c, NONE.id).querySelector('.act-remove')).not.toBeNull();
+    const rows = [...c.querySelectorAll<HTMLElement>('[data-key]')];
+    expect(rows).toHaveLength(ALL.length);
+    const press = (el: Element, key: string) => act(async () => void el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
+    for (const id of ALL.map((k) => k.id)) {
+      await click(row(c, id));
+      const controls = [...row(c, id).querySelectorAll('button, a, [tabindex]'), ...c.querySelectorAll('.info-panel button, .info-panel a')];
+      expect(controls.map((x) => `${x.textContent} ${x.getAttribute('aria-label')} ${x.getAttribute('title')}`).join('\n')).not.toMatch(/remove|revoke|delete/i);
+      for (const at of [row(c, id), ...row(c, id).querySelectorAll('button, [tabindex]')]) for (const key of ['Delete', 'Backspace']) await press(at, key);
+      expect(c.querySelector('[role="dialog"], [role="alertdialog"]')).toBeNull();
+    }
+    expect(c.querySelector('.act-remove')).toBeNull();
+    expect(s.calls.some((x) => x.method === 'DELETE' || x.path.endsWith('/made'))).toBe(false);
+    // What stays: a change of each key, and signing a browser out.
+    expect(c.querySelectorAll('[data-key] .act-edit')).toHaveLength(ALL.length);
+    expect(c.querySelectorAll('.act-signout')).toHaveLength(s.signins.length);
   });
 
   it("an agent's key says it ends with its agent, and opens that agent, where it is removed", async () => {

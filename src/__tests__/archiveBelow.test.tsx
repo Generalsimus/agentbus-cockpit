@@ -234,7 +234,7 @@ describe('the archive on screen', () => {
   it('names no number when the key may not list every session', async () => {
     const key = { id: 'me', name: 'me', policy: { forbid: [{ action: 'read', on: 'Session::x' }] } } as ApiKey;
     const no = async () => Promise.reject(new Error('no'));
-    const s = await open(vi.fn(), { listApiKeys: async () => [], ownApiKey: async () => key, createApiKey: no, updateApiKey: no, apiKeyMade: no, revokeApiKey: no, listKeySignIns: no, endKeySignIn: no } as Partial<DataSource>);
+    const s = await open(vi.fn(), { listApiKeys: async () => [], ownApiKey: async () => key, createApiKey: no, updateApiKey: no, apiKeyMade: no, listKeySignIns: no, endKeySignIn: no } as Partial<DataSource>);
     await click(s.btn());
     await flush();
     expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('Any open session it opened goes with it.');

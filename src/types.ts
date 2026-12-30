@@ -924,7 +924,6 @@ export interface DataSource {
   createApiKey?(req: KeyRequest): Promise<MadeKey>;
   updateApiKey?(id: string, version: number, policy: KeyPolicy): Promise<ApiKey>;
   apiKeyMade?(id: string): Promise<KeyMade>;
-  revokeApiKey?(id: string): Promise<void>;
   // A key's cockpit sign-ins, and the end of one.
   listKeySignIns?(id: string): Promise<KeySignIn[]>;
   endKeySignIn?(id: string, signIn: string): Promise<void>;

@@ -90,7 +90,7 @@ function ownPageShown(page: string, d: DataSource): boolean {
   if (page === 'machines') return !!(d.readRunners || d.listRunners);
   if (page === 'agents') return !!d.listAgents;
   if (page === 'models') return !!(d.listSecrets && d.putSecret && d.removeSecret);
-  if (page === 'keys') return !!(d.listApiKeys && d.ownApiKey && d.createApiKey && d.updateApiKey && d.apiKeyMade && d.revokeApiKey && d.listKeySignIns && d.endKeySignIn);
+  if (page === 'keys') return !!(d.listApiKeys && d.ownApiKey && d.createApiKey && d.updateApiKey && d.apiKeyMade && d.listKeySignIns && d.endKeySignIn);
   if (page === 'automations') return !!d.automations;
   if (page === 'integrations' || page === 'packages') return !!d.integrations;
   if (page === 'tokens') return !!(d.integrations && d.listSecrets && d.putSecret && d.removeSecret);
@@ -1525,14 +1525,13 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   }, [dataSource]);
   const keysApi = useMemo<ApiKeysApi | undefined>(() => {
     const d = dataSource;
-    if (!d.listApiKeys || !d.ownApiKey || !d.createApiKey || !d.updateApiKey || !d.apiKeyMade || !d.revokeApiKey || !d.listKeySignIns || !d.endKeySignIn) return undefined;
+    if (!d.listApiKeys || !d.ownApiKey || !d.createApiKey || !d.updateApiKey || !d.apiKeyMade || !d.listKeySignIns || !d.endKeySignIn) return undefined;
     return {
       list: () => d.listApiKeys!(),
       me: () => d.ownApiKey!(),
       create: (req) => d.createApiKey!(req),
       update: (id, version, policy) => d.updateApiKey!(id, version, policy),
       made: (id) => d.apiKeyMade!(id),
-      revoke: (id) => d.revokeApiKey!(id),
       signIns: (id) => d.listKeySignIns!(id),
       endSignIn: (id, signIn) => d.endKeySignIn!(id, signIn),
       costs: d.listCosts && ((by, from) => d.listCosts!(by, from)),
@@ -2388,10 +2387,6 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
         feed={feed}
         drafts={lineDrafts.current}
         agents={(id) => savedAgents?.find((a) => a.id === id)?.name}
-        onOpenTurn={(id) => {
-          goPage('cockpit');
-          openSession(id);
-        }}
         onOpenAgent={nav.agents && ((id) => goPage('agents', `#${id}`))}
       />
     );

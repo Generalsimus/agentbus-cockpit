@@ -4,7 +4,6 @@ import {
   ApiKey,
   ApiKeysApi,
   CostRow,
-  endsMe,
   FormLines,
   hasSwitches,
   isStale,
@@ -12,7 +11,7 @@ import {
   KeySignIn,
   keyTree,
   MadeKey,
-  mayEnd,
+  maySignOut,
   mayDo,
   Narrow,
   NARROWS,
@@ -30,7 +29,6 @@ import type { FootProps } from './ColumnFoot';
 import { Cost } from './Cost';
 import { Button, FieldLabel, NewButton, SaveReset, Seg, Switch } from './Controls';
 import { ConfirmDialog, Dialog, DialogActions } from './Dialog';
-import { EndKeyDialog } from './KeyEnds';
 import { AgentIcon, CopyButton, KeyIcon, SignInIcon, Status } from './Icons';
 import { Facts, InfoPanel } from './InfoPanel';
 import { Loading, Notice, WithCode } from './Notice';
@@ -41,9 +39,8 @@ import { ReadError, statusOf, useFollowedRead } from './SecretField';
 // The API keys page (/keys): AgentBus's own keys, one row each, each under the
 // key that made it. The person's keys and each agent's own key read apart by
 // their icon. The browsers signed in with a key are listed under it. A click shows a key's detail. Its lines change in place (PATCH, with
-// the version read); "+ New" makes a key by name, its lines optional; Remove
-// first shows what a revoke would end. An agent's own key has no Remove, since
-// that ends the agent: the agent is what is removed.
+// the version read); "+ New" makes a key by name, its lines optional. No key can be
+// removed here for now; the API can. An agent's own key ends with its agent.
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -230,21 +227,18 @@ export const ApiKeysPage: React.FC<
     feed?: ListFeed;
     // Whether this service's keys hold lines: undefined until it says, and
     // false shows no list.
-    // Opens a session in the cockpit, where a turn's Stop is.
-    onOpenTurn?: (session: string) => void;
     agents?: AgentNames;
     drafts?: LineDrafts;
     // Opens an agent on the Agents page, the one place it is removed.
     onOpenAgent?: (id: string) => void;
   }
-> = ({ api, feed, onOpenTurn, agents, drafts: held, onOpenAgent, ...foot }) => {
+> = ({ api, feed, agents, drafts: held, onOpenAgent, ...foot }) => {
   const [own] = useState<LineDrafts>(() => new Map());
   const drafts = held ?? own;
   const [list, setList] = useState<ApiKey[] | null>(null);
   const [me, setMe] = useState<ApiKey | null>(null);
   const [costs, setCosts] = useState<Map<string, CostRow>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
-  const [revoking, setRevoking] = useState<ApiKey | null>(null);
   // The keys whose lines are open: one with lines not saved opens with them.
   const [editing, setEditing] = useState<ReadonlySet<string>>(() => new Set(drafts.keys()));
   // The key the address names (/keys#key_…) is shown when the page opens on it.
@@ -301,7 +295,7 @@ export const ApiKeysPage: React.FC<
   // this cockpit's own may end: the service refuses the rest, and records it.
   const meId = me?.id;
   const readSignIns = useCallback(async () => {
-    const mayAsk = (list ?? []).filter((k) => mayEnd(k, meId));
+    const mayAsk = (list ?? []).filter((k) => maySignOut(k, meId));
     const got = await Promise.all(
       mayAsk.map((k) =>
         api.signIns(k.id).catch((e: Error) => (statusOf(e) === 404 ? [] : e)), // 404: the key ended since the list was read
@@ -353,12 +347,7 @@ export const ApiKeysPage: React.FC<
                   cost?.calls || undefined,
                   formatWhen(k.last_used) || undefined,
                 ]}
-                actions={
-                  <>
-                    <RowAction act="edit" name={name} open={editing.has(k.id)} onClick={() => setEditing((x) => (x.has(k.id) ? new Set([...x].filter((id) => id !== k.id)) : new Set([...x, k.id])))} />
-                    {!k.agent && <RowAction act="remove" name={name} onClick={() => setRevoking(k)} />}
-                  </>
-                }
+                actions={<RowAction act="edit" name={name} open={editing.has(k.id)} onClick={() => setEditing((x) => (x.has(k.id) ? new Set([...x].filter((id) => id !== k.id)) : new Set([...x, k.id])))} />}
               >
                 {(editing.has(k.id) || unread !== null || (Array.isArray(browsers) && browsers.length > 0)) && (
                   <>
@@ -391,9 +380,6 @@ export const ApiKeysPage: React.FC<
           )
         }
       />
-      {revoking && list && (
-        <RevokeDialog k={revoking} name={keyName(revoking, agents)} me={me} api={api} feed={feed} onOpenTurn={onOpenTurn} onDone={reload} onClose={() => setRevoking(null)} />
-      )}
       {signingOut && (
         <SignOutDialog
           s={signingOut}
@@ -453,50 +439,6 @@ const EndsWith: React.FC<{ agent: string; name?: string; onOpen?: (id: string) =
   ) : (
     <>With its agent, {name ?? agent}.</>
   );
-
-// Remove asks once, after it has said what ends with the key (EndKeyDialog).
-const RevokeDialog: React.FC<{
-  k: ApiKey;
-  // What the key is called on screen.
-  name: string;
-  me: ApiKey | null;
-  api: Pick<ApiKeysApi, 'made' | 'revoke'>;
-  feed?: ListFeed;
-  onOpenTurn?: (session: string) => void;
-  onDone: () => void;
-  onClose: () => void;
-}> = ({ k, name, me, api, feed, onOpenTurn, onDone, onClose }) => (
-  <EndKeyDialog
-    id={k.id}
-    made={api.made}
-    feed={feed}
-    onOpenTurn={onOpenTurn}
-    className="key-revoke-ask"
-    title={`Remove ${name}?`}
-    line={
-      <>
-        {endsMe(k, me) && (
-          <Notice kind="warn" className="key-signs-out">
-            <WithCode text={`This browser is signed in with ${me?.id === k.id ? 'this key' : 'a key below it'}, so you are signed out here. Run \`agentbus open\` for a new sign-in link.`} />
-          </Notice>
-        )}
-        <p>It stops working now, with every key below it.</p>
-        <p>This cannot be undone: make a new key instead.</p>
-      </>
-    }
-    action="Remove"
-    busyAction="Removing…"
-    onConfirm={async () => {
-      try {
-        await api.revoke(k.id);
-      } finally {
-        // Read after a failure too: another may have revoked it first.
-        onDone();
-      }
-    }}
-    onClose={onClose}
-  />
-);
 
 // Ends one sign-in, after it has said what that does.
 const SignOutDialog: React.FC<{
@@ -675,7 +617,7 @@ export const NewKeyDialog: React.FC<{ api: ApiKeysApi; onSent: () => void; onClo
       )}
       {slow && (
         <Notice kind="warn" className="key-slow">
-          AgentBus has not answered. A key may have been made. You can leave: the list shows it if so. Its value cannot be shown again, so revoke it and make another.
+          AgentBus has not answered. A key may have been made. You can leave: the list shows it if so. Its value cannot be shown again, so make another. The first stays in the list, unused.
         </Notice>
       )}
       {held && !slow && (

@@ -34,7 +34,7 @@ const DIRECT = async (n: string) => (n === 'reviewer' ? DIRECT_REVIEWER : genera
 const PACKAGES = [REVIEWER, NOTES, general('claude'), general('codex')];
 
 const ROOT: ApiKey = { id: 'key_00000000000000aa', name: 'first key', policy: {}, version: 1, inherits: [] };
-const KEYS = { list: async () => [ROOT], me: async () => ROOT, create: vi.fn(), update: vi.fn(), made: vi.fn(), revoke: vi.fn() } as unknown as ApiKeysApi;
+const KEYS = { list: async () => [ROOT], me: async () => ROOT, create: vi.fn(), update: vi.fn(), made: vi.fn() } as unknown as ApiKeysApi;
 
 afterEach(() => {
   unmountAll();

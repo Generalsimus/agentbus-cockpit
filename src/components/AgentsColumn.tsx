@@ -136,7 +136,7 @@ const RemoveAgentDialog: React.FC<{ agent: SavedAgent; onRemove: (id: string) =>
     onConfirm: () => onRemove(a.id),
     onClose,
   };
-  return made && a.key_id ? <EndKeyDialog {...ask} id={a.key_id} made={made} feed={feed} agent /> : <ConfirmDialog {...ask} />;
+  return made && a.key_id ? <EndKeyDialog {...ask} id={a.key_id} made={made} feed={feed} /> : <ConfirmDialog {...ask} />;
 };
 
 // AgentPane is an agent's detail in the right pane of the Agents page.

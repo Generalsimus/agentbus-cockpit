@@ -137,13 +137,13 @@ beside the long `how`. Both are optional.
 
 The confirm says what goes and how to bring it back. A removal that
 cannot be undone is allowed when it is a real need, and the confirm says
-so plainly. An agent and an API key are the two. Where remove is not
+so plainly. An agent is the one. Where remove is not
 offered there is no button, not a grey one.
 
 **One place to remove each thing.** An agent is removed on Agents, and its
 key ends with it. The key has no value, so it cannot leak: its row shows its
-lines, lets them change, and points to the agent. A person's own API key
-keeps its remove, since a leaked key must be stoppable.
+policy, lets it change, and points to the agent. No other key can be removed
+in the cockpit for now: the first key's end would stop all work. The API can.
 
 | Kind | Remove | What goes | How it comes back |
 |---|---|---|---|
@@ -152,7 +152,7 @@ keeps its remove, since a leaked key must be stoppable.
 | Integration | Yes | Its tools and its token | Add it from Packages, set the token again in Keys |
 | Machine | When offline | Its work and its sessions | Run `agentbus join` on it |
 | Session | Archive | Its row | Unarchive it |
-| API key | Yes | The key and every key below it, with their agents, their automations and the runs of those, and the browsers signed in with them | It cannot: make a new key |
+| API key | No, for now | | The API can end one, with every key below it |
 | Sign-in | Yes, as Sign out | That browser's access. Its key, and all made with it, stay | Sign in there again |
 | Agent | Yes | Its key and all that ends with that, its own home if it has one, and new turns in its sessions | It cannot |
 | An agent's own key | No | | It ends with its agent, on Agents |

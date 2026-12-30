@@ -85,7 +85,7 @@ export interface MadeOn {
   session: string;
 }
 
-// GET /api/v0/keys/{id}/made: what a revoke ends, and apart from it what goes on.
+// GET /api/v0/keys/{id}/made: what the end of a key ends, and apart from it what goes on.
 // automations are names. signins
 // counts the browsers signed out with it.
 export interface KeyMade {
@@ -126,7 +126,6 @@ export interface ApiKeysApi {
   // Rejects with isStale on a 409.
   update: (id: string, version: number, policy: KeyPolicy) => Promise<ApiKey>;
   made: (id: string) => Promise<KeyMade>;
-  revoke: (id: string) => Promise<void>;
   // A key's sign-ins, and the end of one: for the key itself or one above it.
   signIns: (id: string) => Promise<KeySignIn[]>;
   endSignIn: (id: string, signIn: string) => Promise<void>;
@@ -143,13 +142,9 @@ export function apiKeysOf(data: unknown): ApiKey[] {
   return rows.filter((k): k is ApiKey => isObject(k) && typeof k.id === 'string' && typeof k.name === 'string');
 }
 
-// Whether the key me may end k, and k's sign-ins: k is me, or below it. Any
+// Whether the key me may read and end k's sign-ins: k is me, or below it. Any
 // other is refused.
-export const mayEnd = (k: ApiKey, me: string | undefined) => !!me && (k.id === me || (k.inherits ?? []).includes(me));
-
-// Whether revoking k signs this cockpit out: k is the key it calls with, or one
-// above it.
-export const endsMe = (k: ApiKey, me: ApiKey | null) => !!me && (me.id === k.id || (me.inherits ?? []).includes(k.id));
+export const maySignOut = (k: ApiKey, me: string | undefined) => !!me && (k.id === me || (k.inherits ?? []).includes(me));
 
 // The keys as a tree, by made_by: each with the keys made from it. A key whose
 // maker is not listed is a top.

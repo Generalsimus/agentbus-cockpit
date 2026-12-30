@@ -92,7 +92,6 @@ function service(policy: KeyPolicy, agent: Partial<SavedAgent>) {
     me: async () => ROOT,
     create: vi.fn(),
     made: vi.fn(),
-    revoke: vi.fn(),
     signIns: vi.fn(),
     endSignIn: vi.fn(),
     update: async (_id, version, next) => {

@@ -771,13 +771,6 @@ export class LiveDataSource implements DataSource {
     };
   }
 
-  // DELETE /api/v0/keys/<id>: 204. It and every key below it are refused from
-  // the next use; running turns finish.
-  async revokeApiKey(id: string): Promise<void> {
-    const res = await this.request(`${this.baseUrl}/api/v0/keys/${encodeURIComponent(id)}`, { method: 'DELETE', headers: this.headers() });
-    if (!res.ok) throw statusError(await apiError(res), res.status);
-  }
-
   // GET /api/v0/keys/<id>/signins: its cockpit sign-ins not ended, never a token.
   async listKeySignIns(id: string): Promise<KeySignIn[]> {
     const res = await this.request(`${this.baseUrl}/api/v0/keys/${encodeURIComponent(id)}/signins`, { headers: this.headers() });

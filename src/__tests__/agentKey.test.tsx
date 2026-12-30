@@ -34,7 +34,6 @@ function keys(own: Partial<ApiKey> = {}) {
     create: vi.fn(),
     update: vi.fn(async (_id: string, version: number, policy: KeyPolicy): Promise<ApiKey> => ({ ...held, version: version + 1, policy })),
     made: vi.fn(),
-    revoke: vi.fn(),
     signIns: vi.fn(),
     endSignIn: vi.fn(),
   } satisfies ApiKeysApi;
