@@ -11,7 +11,7 @@ import { ApiTurn } from '../data/jobs';
 import { LiveDataSource } from '../data/LiveDataSource';
 import { versionLabel } from '../utils/format';
 import { RunnerInfo, SavedAgent } from '../types';
-import { ev, factsOf, flush, jsonl, MachinesView, render, folderNames, openFolders, unmountAll } from './helpers';
+import { ev, factsOf, flush, jsonl, liveReplay, MachinesView, render, folderNames, openFolders, unmountAll } from './helpers';
 
 // The rows below are timed from now, and read as "3 min ago": the date stands
 // still from here on, so they read the same however slow the run.
@@ -235,7 +235,13 @@ describe('the picked machine', () => {
 
   it('lists no folders of a machine: they show where a session is started', async () => {
     const folders = [{ ref: 'fld_0000000000000001', name: 'shop-front', machine: full.id, used: new Date().toISOString() }];
-    const r = await render(<MachinesView runners={[{ ...full, folders }]} error={null} />);
+    const listFolders = vi.fn(async () => folders);
+    const { source } = liveReplay([], { listAgents: async () => [], listFolders, readRunners: async () => ({ runners: [{ ...full, folders }], pending: [], record: null }) });
+    window.history.replaceState(null, '', '/machines');
+    const r = await render(<App dataSource={source} />);
+    await flush();
+    await click(r.container.querySelector(`.rn-machines [data-runner="${full.id}"]`));
+    expect(listFolders).toHaveBeenCalled();
     const side = r.container.querySelector('.info-panel')!;
     expect(side.textContent).toContain('CLIs');
     expect(side.textContent).not.toMatch(/folder|shop-front/i);
