@@ -10,7 +10,8 @@ import { MadeFrom } from '../components/PackagePicker';
 import { LiveDataSource } from '../data/LiveDataSource';
 import { AgentPackage, PackageSummary } from '../data/packages';
 import { PackagesPage } from '../components/PackagesPage';
-import { ApiKey, ApiKeysApi } from '../data/apiKeys';
+import { ApiKey, ApiKeysApi, KeyPolicy } from '../data/apiKeys';
+import { NewKeyDialog } from '../components/ApiKeys';
 import { DataSource, Harness, SavedAgent } from '../types';
 import { choose, click, fieldNames, flush, flushTurns, optionsOf, render, selectIn, unmountAll } from './helpers';
 
@@ -319,13 +320,61 @@ describe("the key's lines of a new agent", () => {
     await dialog(src);
     expect(off()).toEqual(['permissions']);
     await click(q('[data-view="lines"]'));
-    expect(JSON.parse(inputValue('lines'))).toEqual(BOX);
+    expect(JSON.parse(inputValue('lines'))).toEqual({ forbid: [{ action: 'permissions' }] });
     await click(q('[data-view="switches"]'));
     await choose(document, 'package', 'builder');
     expect(off().sort()).toEqual(['delete', 'permissions']);
     await click(q('[name="may-send"]'));
     await submit();
-    expect(posts(calls)[0].body).toEqual({ from: { package: 'builder' }, policy: { forbid: [{ action: 'delete' }, { action: 'permissions', except: ['box'] }, { action: 'send' }] } });
+    expect(posts(calls)[0].body).toEqual({ from: { package: 'builder' }, policy: { forbid: [{ action: 'delete' }, { action: 'permissions' }, { action: 'send' }] } });
+  });
+
+  // The packages of AgentBus 0.7.8 name the box in each place a line can. It is gone since 0.8.
+  it.each<[string, KeyPolicy | undefined, KeyPolicy]>([
+    ['claude', BOX, { forbid: [{ action: 'permissions' }] }],
+    ['builder', { forbid: [{ action: 'delete' }, { action: 'permissions', except: ['box', 'createAgent'] }] }, { forbid: [{ action: 'delete' }, { action: 'permissions', except: ['createAgent'] }] }],
+    ['steward', { allow: [{ action: 'mcp' }, { action: 'read', on: 'Integration::github' }, { action: 'box', on: 'Box::none' }] }, { allow: [{ action: 'mcp' }, { action: 'read', on: 'Integration::github' }] }],
+    ['writer', undefined, {}],
+  ])('nothing made here names the box, by the switches or as JSON: a new agent from %s', async (name, policy, clean) => {
+    const pkg = whole(name, { title: name, needs: policy && { policy }, spec: { access: 'subscription', harness: 'claude', mode: 'direct', name } });
+    const over = (call: string) => (call === 'GET /packages' ? Response.json({ packages: [lister(name, name, '', 3, {})] }) : call === `GET /packages/agent/${name}` ? Response.json(pkg) : undefined);
+    const first = live(over);
+    await dialog(first.src);
+    if (!clean.allow) {
+      for (const at of ['permissions', 'send', 'permissions', 'permissions']) await click(q(`[name="may-${at}"]`));
+      await submit();
+      expect(posts(first.calls)[0].body).toHaveProperty('policy');
+      expect(JSON.stringify(posts(first.calls)[0].body)).not.toMatch(/box/i);
+      await click(q('[data-view="lines"]'));
+      expect(inputValue('lines')).not.toMatch(/box/i);
+    }
+    unmountAll();
+    const { src, calls } = live(over);
+    await dialog(src);
+    if (q('[data-view="lines"]')) await click(q('[data-view="lines"]'));
+    expect(JSON.parse(inputValue('lines'))).toEqual(clean);
+    // Changed as text: what the person did not touch is sent as it stood there.
+    await type('lines', JSON.stringify({ ...JSON.parse(inputValue('lines')), forbid: [...(clean.forbid ?? []), { action: 'write' }] }));
+    await submit();
+    expect(posts(calls)[0].body).toMatchObject({ policy: { ...clean, forbid: [...(clean.forbid ?? []), { action: 'write' }] } });
+    expect(JSON.stringify(posts(calls)[0].body)).not.toMatch(/box/i);
+  });
+
+  it('nor does a new API key, whatever the key above it holds', async () => {
+    const create = vi.fn(async (_req: object) => ({ ...ROOT, key: 'x' }));
+    const api = { ...KEYS, me: async () => ({ ...ROOT, policy: BOX }), create } as unknown as ApiKeysApi;
+    await render(<NewKeyDialog api={api} onSent={() => {}} onClose={() => {}} />);
+    await flush();
+    await click(document.querySelector('.key-add-lines'));
+    expect(document.querySelector<HTMLTextAreaElement>('.key-new [name="lines"]')!.value).not.toMatch(/box/i);
+    await act(async () => {
+      const name = document.querySelector<HTMLInputElement>('[name="key-name"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(name, 'ci');
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => void document.querySelector('form.key-new')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(create.mock.calls[0][0])).not.toMatch(/box/i);
   });
 
   it('all given back are sent as no lines, which is not the same as sending none', async () => {

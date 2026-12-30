@@ -1,4 +1,4 @@
-import { anySet, ApiKey, ApiKeysApi, isStale, KeyPolicy, linesNow, NOTHING_SET, policyWords, samePolicy, SetLines } from '../data/apiKeys';
+import { anySet, ApiKey, ApiKeysApi, isStale, KeyPolicy, linesNow, NOTHING_SET, policyWords, samePolicy, SetLines, withoutBox } from '../data/apiKeys';
 import { AgentKey, notListed, useAgentKey } from './ApiKeys';
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Button, Combo, ComboChoice, FieldLabel, Seg, Select } from "./Controls";
@@ -406,7 +406,7 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
   // Where the form's lines start, for a key that holds these: as they were before
   // its own half-done save, unless someone changed them since.
   const startOf = (held: KeyPolicy): KeyPolicy => (form?.wrote && samePolicy(held, form.wrote.to) ? form.wrote.from : held);
-  const base = editing ? startOf(key.k?.policy ?? {}) : (pkg?.needs?.policy ?? {});
+  const base = editing ? startOf(key.k?.policy ?? {}) : withoutBox(pkg?.needs?.policy ?? {});
   const set = form?.lines ?? NOTHING_SET;
   const lines = linesNow(set, base);
   // The lines it is to hold, when they are not what it would hold anyway.

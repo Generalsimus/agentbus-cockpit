@@ -266,7 +266,22 @@ const onAnything = (r: unknown, action: string): r is PolicyRule =>
   Object.keys(r).every((k) => k === 'action' || k === 'except') &&
   (r.except === undefined || (Array.isArray(r.except) && r.except.every((x) => typeof x === 'string')));
 // The box is gone since 0.8. A line saved with it is kept, and lets nothing pass.
-const isBox = (x: string) => x === 'box' || x === 'Box::none';
+const isBox = (x: unknown) => x === 'box' || x === 'Box::none';
+
+// p without the box, for a policy the cockpit makes from a package: an older
+// AgentBus's packages still name it. What a key already holds is left alone.
+export function withoutBox(p: KeyPolicy): KeyPolicy {
+  const lines = (rules: PolicyRule[]) =>
+    rules.flatMap((r) => {
+      if (!isObject(r)) return [r];
+      if (isBox(r.action) || isBox(r.on)) return [];
+      if (!Array.isArray(r.except) || !r.except.some(isBox)) return [r];
+      const { except, ...rest } = r;
+      const left = except.filter((x) => !isBox(x));
+      return [left.length ? { ...rest, except: left } : rest];
+    });
+  return { ...p, ...(Array.isArray(p.allow) && { allow: lines(p.allow) }), ...(Array.isArray(p.forbid) && { forbid: lines(p.forbid) }) };
+}
 
 // Whether switches can stand for p. An allow list, and a forbid of a shape the
 // cockpit cannot read, are read and changed as lines alone.

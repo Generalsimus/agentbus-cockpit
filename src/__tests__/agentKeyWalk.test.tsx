@@ -56,6 +56,11 @@ const switched = (p: KeyPolicy, l: Level, may: boolean): KeyPolicy => {
   const rest = (p.forbid ?? []).filter((r) => !whole(r, l));
   return { ...p, forbid: may ? rest : [...rest, { action: l }] };
 };
+// A package's lines as the form starts from them: the box, gone since 0.8, left out.
+const noBox = (p: KeyPolicy): KeyPolicy => ({
+  ...p,
+  ...(p.forbid && { forbid: p.forbid.map((r) => (r.except?.includes('box') ? { ...r, except: r.except.filter((x) => x !== 'box') } : r)) }),
+});
 // The words, each written out.
 const SAYS: Record<string, string> = {
   read: 'read', write: 'write', send: 'send', delete: 'delete', permissions: 'change permissions', box: 'box',
@@ -110,7 +115,8 @@ function service(policy: KeyPolicy, agent: Partial<SavedAgent>) {
     call('agent');
     const body = f as { policy?: KeyPolicy; from?: { package: string }; mode?: string };
     const pkg = PACKAGES.find((p) => p.package === body.from?.package);
-    at.made = body.policy ?? pkg?.needs?.policy ?? {};
+    // The lines a box is named in are the service's own here: the cockpit sent none.
+    at.made = body.policy ?? noBox(pkg?.needs?.policy ?? {});
     return { ...body, id: 'a_new' } as unknown as SavedAgent;
   };
   return { at, api, update, create };
@@ -145,7 +151,7 @@ async function walk(seed: number, editing: boolean) {
   const model = (key: KeyPolicy): KeyPolicy | null => {
     if (typed && !typed.lines) return null;
     const pkg = PACKAGES.find((p) => p.package === from)?.needs?.policy;
-    let p = typed ? typed.lines! : editing ? startOf(key) : (pkg ?? {});
+    let p = typed ? typed.lines! : editing ? startOf(key) : noBox(pkg ?? {});
     for (const l of LEVELS) if (given[l] !== undefined) p = switched(p, l, given[l]);
     return p;
   };
