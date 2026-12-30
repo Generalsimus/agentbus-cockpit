@@ -96,6 +96,12 @@ enforces it.
   `NewButton` sits beside its header and reads "+ New". No "+ App" or "+ Agent".
 - **One icon per action.** Every icon comes from `Icons.tsx`, one per action, used the same way
   on every page. No inline SVG and no direct icon-library import in a screen.
+- **An agent is called by its name.** Every screen asks `AgentNames` (`src/data/agentNames.ts`): its
+  name now, the name it had, else "removed agent", and never its id. No agent is called removed before
+  the list is read. An id stays on hover or in an "Id" row.
+- **One copy button.** `CopyButton` in `Icons.tsx` says itself that it copied, or that it could not,
+  with the text to select. Give it `onScreen` when that text is already beside it. No caller adds
+  words of its own.
 - **Agents are live.** When a `settings.changed` event names the agents, the cockpit reads them
   again. A form with unsaved edits keeps them and says the agent changed elsewhere.
 - **Tests live in `src/__tests__/`** and run under Vitest with jsdom.
