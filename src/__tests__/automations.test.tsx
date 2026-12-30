@@ -245,6 +245,21 @@ describe('what is set up, and when each starts next', () => {
     expect(file.querySelector('pre')!.textContent).toContain('package: gap_scan');
   });
 
+  it('names an agent a step or an input gives by its id, one that is removed too', async () => {
+    const [SCOUT, GONE] = ['a_00000000000000c1', 'a_00000000000000c2'];
+    const s = service();
+    s.agents = [{ id: SCOUT, name: 'Scout two', harness: 'claude', access: 'subscription' }];
+    const file = s.files.gap_scan as unknown as { inputs: { properties: Record<string, { default?: string }> }; steps: { with: Record<string, string> }[] };
+    file.steps[0].with.agent = SCOUT;
+    file.inputs.properties.repo.default = GONE;
+    const c = await open('/automations#gap_scan');
+    const p = pane(c)!;
+    expect(p.querySelector('[data-step="scan"] .row-line')!.textContent).toMatch(/^Asks Scout two: /);
+    const repo = fact(p, 'repo')!;
+    expect(repo.textContent).toBe('removed agent');
+    expect(repo.querySelector('[title]')!.getAttribute('title')).toBe(GONE);
+  });
+
   it('says of a schedule with no time that this key may not read when, and nothing else', async () => {
     const s = service();
     s.says = {};

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AgentNames, agentNames } from '../data/agentNames';
 import { homeLoginOf, homeLoginState, matchesHomeLogin } from '../data/agentHome';
 import { reasonWords } from '../data/machines';
 import type { RunnerHomeLogin, RunnerInfo, SavedAgent } from '../types';
@@ -9,24 +10,26 @@ import { Notice } from './Notice';
 
 type Props =
   | { agent: SavedAgent; machines?: RunnerInfo[] | null; unconfirmed?: boolean }
-  | { machine: RunnerInfo; agents?: SavedAgent[]; unconfirmed?: boolean };
+  | { machine: RunnerInfo; agents?: SavedAgent[]; names?: AgentNames; unconfirmed?: boolean };
 
 // Whether an agent's own tool is logged in, in the agent's home: on an agent's
 // page a line for each machine, on a machine's page a line for each agent. An
 // agent can run on a machine that has not probed its home yet. In the other
-// direction only the machine's report says which homes are there; it reports every
-// tool, so one that is not its agent's own, or of an agent not in the list, is
-// left out.
+// direction only the machine's report says which homes are there. It reports every
+// tool, so one that is not its agent's own is left out. Of an agent that is
+// removed none can be told to be its own: it has one line, with no login.
 export const HomeLogins: React.FC<Props> = (props) => {
   const byMachine = 'agent' in props;
   const title = 'Logins';
   const machines = byMachine ? props.machines : undefined;
-  const homes = byMachine
-    ? []
-    : (props.machine.logins ?? []).flatMap((l) => {
-        const agent = props.agents?.find((a) => a.id === l.agent);
-        return agent && matchesHomeLogin(agent, l) ? [{ l, name: agent.name?.trim() }] : [];
-      });
+  const names = byMachine ? undefined : (props.names ?? agentNames(props.agents));
+  const reports = byMachine ? [] : (props.machine.logins ?? []);
+  const homes = reports.flatMap((l, i): { id: string; report?: RunnerHomeLogin }[] => {
+    const agent = byMachine ? undefined : props.agents?.find((a) => a.id === l.agent);
+    if (agent) return matchesHomeLogin(agent, l) ? [{ id: l.agent, report: l }] : [];
+    // Before the agents are read, no one is said to be removed.
+    return names?.gone(l.agent) && reports.findIndex((x) => x.agent === l.agent) === i ? [{ id: l.agent }] : [];
+  });
   if (!byMachine && !homes.length) return null;
   return (
     <InfoPart title={title}>
@@ -38,12 +41,16 @@ export const HomeLogins: React.FC<Props> = (props) => {
             {byMachine ? machines?.map((r) => (
               <tr key={r.id}>
                 <td title={r.id}>{r.name || r.id}{!r.online && <span className="dim"> · offline</span>}</td>
-                <Login machine={r} agentName={props.agent.name?.trim()} report={homeLoginOf(r, props.agent)} unconfirmed={props.unconfirmed} />
+                <Login machine={r} agentName={agentNames([props.agent]).of(props.agent.id)} report={homeLoginOf(r, props.agent)} unconfirmed={props.unconfirmed} />
               </tr>
-            )) : homes.map(({ l, name }) => (
-              <tr key={`${l.agent}:${l.harness}`}>
-                <td title={l.agent}>{name || <code>{l.agent}</code>}</td>
-                <Login machine={props.machine} agentName={name} report={l} unconfirmed={props.unconfirmed} />
+            )) : homes.map(({ id, report }) => (
+              <tr key={id}>
+                <td title={id}>{names!.of(id)}{!report && names!.known(id) && <span className="dim"> · removed</span>}</td>
+                {report ? (
+                  <Login machine={props.machine} agentName={names!.of(id)} report={report} unconfirmed={props.unconfirmed} />
+                ) : (
+                  <td><span className="dim">Login not known</span></td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -63,7 +70,7 @@ const loginWords = (report: RunnerHomeLogin | undefined, unconfirmed?: boolean):
   return ['Login not known', reasonWords(report.reason)].filter(Boolean).join(': ');
 };
 
-const Login: React.FC<{ machine: RunnerInfo; agentName?: string; report?: RunnerHomeLogin; unconfirmed?: boolean }> = ({ machine, agentName, report, unconfirmed }) => {
+const Login: React.FC<{ machine: RunnerInfo; agentName: string; report?: RunnerHomeLogin; unconfirmed?: boolean }> = ({ machine, agentName, report, unconfirmed }) => {
   const login = unconfirmed ? 'unknown' : homeLoginState(report);
   // A login that ran out can still read yes: the tool finds out only as it calls
   // its model, and the turn's error sends the person here. So yes has it too.
@@ -71,7 +78,7 @@ const Login: React.FC<{ machine: RunnerInfo; agentName?: string; report?: Runner
   return (
     <td>
       <span className={login === 'yes' ? 'ok' : login === 'no' ? 'bad' : 'dim'}>{loginWords(report, unconfirmed)}</span>
-      {line && <CopyLine key={line} line={line} label={`Copy login command for ${agentName || report!.agent} (${harnessName(report!.harness)}) on ${machine.name || machine.id}`} />}
+      {line && <CopyLine key={line} line={line} label={`Copy login command for ${agentName} (${harnessName(report!.harness)}) on ${machine.name || machine.id}`} />}
     </td>
   );
 };

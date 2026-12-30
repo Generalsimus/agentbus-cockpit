@@ -6,6 +6,7 @@ import { AgentsPage } from '../components/AgentsColumn';
 import { AgentsDialog } from '../components/AgentsDialog';
 import { RUNNERS_POLL_MS, RUNNERS_SLOW_MS } from '../components/RunnersList';
 import { signInOf } from '../components/SignInDot';
+import { agentNames } from '../data/agentNames';
 import { LiveDataSource } from '../data/LiveDataSource';
 import { SETTLE_MS } from '../data/listEvents';
 import { nextStep } from '../data/nextStep';
@@ -278,20 +279,31 @@ describe('logins in an agent’s own home', () => {
     expect(container.querySelector('.form-error')?.textContent).toBe(shown ? unavailable : undefined);
   });
 
-  it.each(pages)('uses the agent id for copying when its name is unavailable on %s', async (path) => {
+  it.each(pages)('never says an agent’s id when its name is empty on %s', async (path) => {
     const write = clipboard();
     const { container } = await openLogins(path, { ...mac, name: '' }, [{ ...agent, name: '  ' }]);
     if (path === '/machines') await click(container.querySelector('.rn-machines [data-runner="mac"]'));
-    expect(rows()[0].cells[0].textContent).toContain(path === '/machines' ? agent.id : mac.id);
+    expect(rows()[0].cells[0].textContent).toContain(path === '/machines' ? 'an agent' : mac.id);
     expect(write).not.toHaveBeenCalled();
-    await copyCommand(agent.id);
+    await copyCommand('an agent');
     expect(write.mock.calls).toEqual([[line]]);
   });
 
   // The report has every tool in every home: without the agent, none is known to be its own.
-  it('shows no login on /machines of an agent that is not in the list', async () => {
-    const { container } = await openLogins('/machines', mac, []);
-    await click(container.querySelector('.rn-machines [data-runner="mac"]'));
+  it('has one line on /machines for an agent that is not in the list, by name if known, and no command', async () => {
+    const report = { ...mac, logins: [home, { ...home, harness: 'claude', login: 'yes' as const }, { ...home, agent: 'a3' }, { ...home, agent: 'a2' }] };
+    const names = agentNames([other], new Map([['a3', 'Scout']]));
+    const { container } = await render(<MachinesView runners={[report]} error={null} agents={[other]} names={names} />);
+    expect(rows().map((r) => [...r.cells].map((x) => x.textContent!.trim()))).toEqual([
+      ['removed agent', 'Login not known'], ['Scout · removed', 'Login not known'], ['Writer', 'Logged in: no'],
+    ]);
+    expect(rows().map((r) => !!r.querySelector('button'))).toEqual([false, false, true]);
+    expect(rows()[0].cells[0].title).toBe('a1');
+    expect(container.querySelector('.info-panel')?.textContent).not.toMatch(/\ba[13]\b/);
+  });
+
+  it('says of no agent on /machines that it is removed while the agents are not read', async () => {
+    const { container } = await render(<MachinesView runners={[mac]} error={null} />);
     expect(container.querySelector('.info-panel')).not.toBeNull();
     expect(rows()).toEqual([]);
     expect(container.querySelector('.info-panel')?.textContent).not.toContain('Logins');

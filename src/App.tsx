@@ -4,7 +4,7 @@ import { composing } from './utils/composing';
 import rawSessionsJsonl from '../testdata/sessions-v0.jsonl?raw';
 import { AgentsColumn, AgentsPage } from './components/AgentsColumn';
 import type { FootProps } from './components/ColumnFoot';
-import { agentNameOf, ConvoColumn, messageKey, Pending, PendingUpdate, QueuedRow } from './components/ConvoColumn';
+import { ConvoColumn, messageKey, Pending, PendingUpdate, QueuedRow } from './components/ConvoColumn';
 import { AgentDraft, AgentSaved, AgentsDialog, agentTip, saysMore } from './components/AgentsDialog';
 import { AppsPage, AppsApi } from './components/AppsPage';
 import { MachinesPage } from './components/MachinesPage';
@@ -55,7 +55,7 @@ import { loginOfAgent } from './data/agentHome';
 import { useQueue } from './data/useJobs';
 import { addRun } from './data/shell';
 import { sessionAgent } from './data/sessionAgent';
-import { rememberAgentNames } from './data/agentNames';
+import { agentNames, rememberAgentNames } from './data/agentNames';
 import { startsWithoutWorkspace } from './data/sessionStart';
 import { addStreamedCost, addTurnEvents, createEmptyUsage, turnDetail, turnOrigin } from './data/turns';
 import {
@@ -546,12 +546,22 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   const [secretsReads, setSecretsReads] = useState(0);
   // Reads the subscriptions again now, while the cockpit shows them.
   const readSubsRef = useRef<(() => void) | undefined>(undefined);
-  // An agent's name for a screen: a saved agent's, else its harness's.
-  const nameOf = (id?: string) => (id ? agentNameOf(id, savedAgents) : undefined);
+  // What every screen calls an agent (data/agentNames.ts). One that left the list
+  // keeps its name: from its sessions' rows, else as the list last had it. The list
+  // is not whole while a change of it is still to be read, or could not be.
+  const namesSeen = useRef<Map<string, string>>(new Map());
+  const [agentsRead, setAgentsRead] = useState<number | null>(null);
+  const agentsWhole = !!savedAgents && !agentsFailed && agentsRead === agentsChanges;
+  const rowNames = JSON.stringify([...new Map((allSessions ?? []).flatMap((s) => (s.agent_id && s.agent_name ? [[s.agent_id, s.agent_name] as const] : [])))].sort());
+  const names = useMemo(
+    () => agentNames(savedAgents, new Map([...namesSeen.current, ...(JSON.parse(rowNames) as [string, string][])]), agentsWhole),
+    [savedAgents, rowNames, agentsWhole]
+  );
+  const nameOf = (id?: string, harness?: string) => (id ? names.of(id, harness) : undefined);
   // What each part of a saved agent's line is, on hover over its name.
   const tipOf = (id?: string) => {
     const saved = savedAgents?.find((a) => a.id === id);
-    return saved && agentTip(saved);
+    return saved ? agentTip(saved) : names.gone(id) ? id : undefined;
   };
   // An archived session is hidden by default, shown with "Show archived".
   const [showArchived, setShowArchived] = useState(false);
@@ -1392,7 +1402,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   const loadSaved = useCallback(async () => {
     const list = await dataSource.listAgents!();
     setSavedAgents(list);
-    rememberAgentNames(list);
+    rememberAgentNames(list, namesSeen.current);
     setAgentsFailed(false);
     return list;
   }, [dataSource]);
@@ -1458,7 +1468,8 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       (list) => {
         if (!active) return;
         setSavedAgents(list);
-        rememberAgentNames(list);
+        rememberAgentNames(list, namesSeen.current);
+        setAgentsRead(agentsChanges);
         setAgentsFailed(false);
       },
       () => active && setAgentsFailed(true)
@@ -2355,7 +2366,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
         {agentsColumn()}
         <MapPage
           tree={tree}
-          agents={savedAgents}
+          names={names}
           archived={showArchived}
           machineName={severalMachines ? nameOfMachine : undefined}
           // A node opens its session in the cockpit, as a card click does.
@@ -2388,7 +2399,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
         api={keysApi!}
         feed={feed}
         drafts={lineDrafts.current}
-        agents={(id) => savedAgents?.find((a) => a.id === id)?.name}
+        names={names}
         onOpenAgent={nav.agents && ((id) => goPage('agents', `#${id}`))}
       />
     );
@@ -2400,6 +2411,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
         {...foot}
         source={dataSource}
         agents={savedAgents}
+        names={names}
         feed={feed}
         titleOf={titleOf}
         onOpenSession={(id) => {
@@ -2429,6 +2441,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
             ? {
                 runners: runners.runners,
                 agents: savedAgents,
+                names,
                 error: runners.error,
                 pending: runners.pending,
                 reload: runners.reload,
@@ -2536,6 +2549,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
           panelOpen={false}
           agentName={nameOf(draft.req.agent)}
           agents={savedAgents}
+          names={names}
           defaultAgent={draft.req.agent}
           agentStatus={agentStatus}
           onRename={async (_id, t) => setDraft((d) => (d ? { ...d, title: t.trim() } : d))}
@@ -2583,6 +2597,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
           panelOpen={panelOpen}
           agentName={nameOf(sessionView.agent)}
           agents={savedAgents}
+          names={names}
           agentStatus={agentStatus}
           state={shownRow?.state}
           replyFacts={replyFacts}
@@ -2669,7 +2684,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
         session={sessionView}
         sessionCostUsd={sessionView?.cost_usd}
         sessionCostComplete={sessionView?.cost_complete}
-        agentName={nameOf(own.id || sessionView?.agent)}
+        agentName={nameOf(own.id || sessionView?.agent, sessionView?.agent)}
         agentTip={tipOf(own.id)}
         machineName={nameOfMachine}
         callId={selectedCallId}

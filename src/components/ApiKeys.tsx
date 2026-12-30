@@ -23,9 +23,11 @@ import {
   writtenPolicy,
   KEY_ID,
 } from '../data/apiKeys';
+import { AgentNames, agentNames } from '../data/agentNames';
 import type { ListFeed } from '../data/listEvents';
 import { setLeaveGuard } from '../page';
 import { formatWhen } from '../utils/format';
+import { isHarness } from '../words';
 import type { FootProps } from './ColumnFoot';
 import { Cost } from './Cost';
 import { Button, FieldLabel, NewButton, SaveReset, Seg, Switch } from './Controls';
@@ -51,14 +53,19 @@ function kindOf(k: ApiKey): [React.FC, string] {
   return [KeyIcon, k.made_by ? 'An API key' : 'The root key'];
 }
 
-// Agents' names by id: an agent's key is named "agent <id>" by the service.
-export type AgentNames = (id: string) => string | undefined;
-const keyName = (k: ApiKey, agents?: AgentNames) => (k.agent ? `agent ${agents?.(k.agent) ?? k.agent}` : k.name);
+// A key by its name, and an agent's by its agent: the service names that one
+// "agent <id>".
+const NO_NAMES = agentNames(undefined);
+const keyName = (k: ApiKey, names: AgentNames) => {
+  if (!k.agent) return k.name;
+  const name = names.of(k.agent);
+  return names.known(k.agent) || isHarness(k.agent) ? `agent ${name}` : name;
+};
 
 // A key by its name and id, when the list has it; else its id.
-const named = (id: string, all: ApiKey[]) => {
+const named = (id: string, all: ApiKey[], names: AgentNames) => {
   const k = all.find((x) => x.id === id);
-  return k ? `${k.name}, ${k.id}` : id;
+  return k ? `${keyName(k, names)}, ${k.id}` : id;
 };
 
 // Why calls are not counted in full (GET /api/v0/costs, not_counted).
@@ -228,12 +235,13 @@ export const ApiKeysPage: React.FC<
     feed?: ListFeed;
     // Whether this service's keys hold lines: undefined until it says, and
     // false shows no list.
-    agents?: AgentNames;
+    // What to call an agent. Absent: the agents are not known.
+    names?: AgentNames;
     drafts?: LineDrafts;
     // Opens an agent on the Agents page, the one place it is removed.
     onOpenAgent?: (id: string) => void;
   }
-> = ({ api, feed, agents, drafts: held, onOpenAgent, ...foot }) => {
+> = ({ api, feed, names = NO_NAMES, drafts: held, onOpenAgent, ...foot }) => {
   const [own] = useState<LineDrafts>(() => new Map());
   const drafts = held ?? own;
   const [list, setList] = useState<ApiKey[] | null>(null);
@@ -321,7 +329,7 @@ export const ApiKeysPage: React.FC<
         <Rows label="API keys" columns={['May', 'May not', 'Cost, 7 days', 'Calls, 7 days', 'Last used']}>
           {flat(keyTree(list)).map(({ k, depth }) => {
             const [Icon, kind] = kindOf(k);
-            const name = keyName(k, agents);
+            const name = keyName(k, names);
             const lines = policyParts(k.policy);
             const cost = costs.get(k.id);
             const browsers = signIns?.get(k.id);
@@ -375,8 +383,8 @@ export const ApiKeysPage: React.FC<
         main={main}
         side={
           shown && (
-            <InfoPanel key={shown.id} title={keyName(shown, agents)} onClose={() => setInfo(null)}>
-              <KeyFacts k={shown} all={list!} cost={costs.get(shown.id)} agents={agents} onOpenAgent={onOpenAgent} />
+            <InfoPanel key={shown.id} title={keyName(shown, names)} onClose={() => setInfo(null)}>
+              <KeyFacts k={shown} all={list!} cost={costs.get(shown.id)} names={names} onOpenAgent={onOpenAgent} />
             </InfoPanel>
           )
         }
@@ -411,7 +419,7 @@ const PolicyJson: React.FC<{ k: ApiKey }> = ({ k }) => {
 };
 
 // A key's detail: its policy, what it made, its dates and its cost.
-const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; agents?: AgentNames; onOpenAgent?: (id: string) => void }> = ({ k, all, cost, agents, onOpenAgent }) => {
+const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; names: AgentNames; onOpenAgent?: (id: string) => void }> = ({ k, all, cost, names, onOpenAgent }) => {
   const up = k.inherits ?? (k.made_by ? [k.made_by] : []);
   const made = all.filter((x) => x.made_by === k.id);
   return (
@@ -419,14 +427,14 @@ const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; agents?: Ag
       of={[
         ['Is', k.agent ? `${kindOf(k)[1]}. It has no value to copy.` : kindOf(k)[1]],
         ['Policy', <PolicyJson k={k} />],
-        ['Under', up.map((id) => <div key={id}>{named(id, all)}</div>)],
-        ['It made', made.map((x) => <div key={x.id}>{x.agent ? keyName(x, agents) : `${x.name}, ${x.id}`}</div>)],
+        ['Under', up.map((id) => <div key={id}>{named(id, all, names)}</div>)],
+        ['It made', made.map((x) => <div key={x.id}>{x.agent ? keyName(x, names) : `${x.name}, ${x.id}`}</div>)],
         ['Made', formatWhen(k.created)],
         ['Last used', formatWhen(k.last_used)],
         ['Cost, 7 days', cost && <WeekCost row={cost} />],
         ['Calls, 7 days', cost?.calls],
         ['Its calls', cost && cost.calls > 0 && missedWords(cost)],
-        ['Ends', k.agent && <EndsWith agent={k.agent} name={agents?.(k.agent)} onOpen={onOpenAgent} />],
+        ['Ends', k.agent && <EndsWith agent={k.agent} names={names} onOpen={onOpenAgent} />],
         [
           'Id',
           <>
@@ -441,19 +449,20 @@ const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; agents?: Ag
 // An agent's key has no value, so it cannot leak: it ends with its agent, and
 // the agent is removed on the Agents page alone. A tool's own key, such as
 // claude's, is for turns that name the tool and no saved agent.
-const EndsWith: React.FC<{ agent: string; name?: string; onOpen?: (id: string) => void }> = ({ agent, name, onOpen }) =>
-  !name && !agent.startsWith('a_') ? (
-    <>With the key above it. Turns that name {agent} and no saved agent use it.</>
-  ) : onOpen ? (
+const EndsWith: React.FC<{ agent: string; names: AgentNames; onOpen?: (id: string) => void }> = ({ agent, names, onOpen }) => {
+  const name = names.known(agent);
+  if (!name) return isHarness(agent) ? <>With the key above it. Turns that name {agent} and no saved agent use it.</> : <>With its agent.</>;
+  // One in the list no more has no page to open.
+  if (!onOpen || names.gone(agent)) return <>With its agent, {name}.</>;
+  return (
     <>
       With its agent:{' '}
       <Button kind="link" className="key-open-agent" onClick={() => onOpen(agent)}>
-        {name ?? agent}
+        {name}
       </Button>
     </>
-  ) : (
-    <>With its agent, {name ?? agent}.</>
   );
+};
 
 // Ends one sign-in, after it has said what that does.
 const SignOutDialog: React.FC<{

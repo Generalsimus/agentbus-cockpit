@@ -261,6 +261,9 @@ export interface SessionSummary {
   agent: string;
   // The session's own agent (data/sessionAgent.ts). Absent when it has none set.
   agent_id?: string;
+  // Its name now, or as it was when it was removed. Absent when the key may not read
+  // that agent, and before 0.8.
+  agent_name?: string;
   first_agent?: string;
   // The saved agent the session started on (from the same event as
   // first_agent). Absent when that turn named a harness alone.

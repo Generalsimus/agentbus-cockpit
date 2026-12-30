@@ -51,6 +51,9 @@ const HARNESS_NAMES: Record<string, string> = {
   opencode: 'OpenCode',
 };
 
+// Whether an agent's id is a harness's own name; shell runs commands.
+export const isHarness = (id: string) => id === 'shell' || Object.hasOwn(HARNESS_NAMES, id);
+
 export function harnessName(harness: string, label?: string): string {
   return label || HARNESS_NAMES[harness] || harness;
 }

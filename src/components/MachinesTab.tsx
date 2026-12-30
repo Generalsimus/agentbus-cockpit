@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { PendingMachine, RunnerInfo, SavedAgent } from '../types';
 import { formatAgo } from '../utils/format';
 import { Facts, InfoPanel, InfoPart } from './InfoPanel';
+import type { AgentNames } from '../data/agentNames';
 import { HomeLogins } from './HomeLogins';
 import { RunnersState } from './RunnersList';
 import { Button, SaveReset } from './Controls';
@@ -34,6 +35,7 @@ export interface RunnerActions {
 export interface MachinesProps extends RunnersState {
   // Names for the agent homes reported by each machine.
   agents?: SavedAgent[];
+  names?: AgentNames;
   // The turn list, when the service keeps a queue: its queued and running
   // turns. Undefined when it keeps none.
   queue?: { turns: ApiTurn[]; error: string | null; titleOf?: (session: string) => string | undefined };
@@ -85,6 +87,7 @@ export function useMachines(m: MachinesProps | undefined): { list: React.ReactNo
       key={shown.id}
       r={shown}
       agents={m.agents}
+      names={m.names}
       loginsUnconfirmed={error !== null}
       onClose={close}
     />
@@ -397,9 +400,10 @@ const PendingDetail: React.FC<{ p: PendingMachine; moves?: RunnerInfo; actions?:
 const RunnerDetail: React.FC<{
   r: RunnerInfo;
   agents?: SavedAgent[];
+  names?: AgentNames;
   loginsUnconfirmed: boolean;
   onClose: () => void;
-}> = ({ r, agents, loginsUnconfirmed, onClose }) => {
+}> = ({ r, agents, names, loginsUnconfirmed, onClose }) => {
   return (
     <InfoPanel title={r.name} status={<MachineStatus r={r} />} sub="machine" onClose={onClose}>
     <div className="rn-detail" data-runner={r.id}>
@@ -415,7 +419,7 @@ const RunnerDetail: React.FC<{
       {r.older_protocol ? (
         <Notice kind="error">This machine runs an older AgentBus. It takes no work until it is updated there.</Notice>
       ) : null}
-      <HomeLogins machine={r} agents={agents} unconfirmed={loginsUnconfirmed} />
+      <HomeLogins machine={r} agents={agents} names={names} unconfirmed={loginsUnconfirmed} />
       {r.harnesses.length > 0 && (
         <InfoPart title="CLIs">
         <table className="grid rn-harnesses" aria-label="CLIs">
