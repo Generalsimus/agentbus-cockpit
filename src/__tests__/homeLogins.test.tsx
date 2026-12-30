@@ -277,13 +277,21 @@ describe('logins in an agent’s own home', () => {
 
   it.each(pages)('uses the agent id for copying when its name is unavailable on %s', async (path) => {
     const write = clipboard();
-    const saved = path === '/machines' ? [] : [{ ...agent, name: '  ' }];
-    const { container } = await openLogins(path, { ...mac, name: '' }, saved);
+    const { container } = await openLogins(path, { ...mac, name: '' }, [{ ...agent, name: '  ' }]);
     if (path === '/machines') await click(container.querySelector('.rn-machines [data-runner="mac"]'));
     expect(rows()[0].cells[0].textContent).toContain(path === '/machines' ? agent.id : mac.id);
     expect(write).not.toHaveBeenCalled();
     await copyCommand(agent.id);
     expect(write.mock.calls).toEqual([[line]]);
+  });
+
+  // The report has every tool in every home: without the agent, none is known to be its own.
+  it('shows no login on /machines of an agent that is not in the list', async () => {
+    const { container } = await openLogins('/machines', mac, []);
+    await click(container.querySelector('.rn-machines [data-runner="mac"]'));
+    expect(container.querySelector('.info-panel')).not.toBeNull();
+    expect(rows()).toEqual([]);
+    expect(container.querySelector('.info-panel')?.textContent).not.toContain('Agent homes');
   });
 
   it.each(pages)('shows the API error instead of an empty machine list when the first read fails on %s', async (path) => {

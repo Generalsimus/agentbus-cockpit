@@ -14,8 +14,9 @@ type Props =
 // Whether an agent's own tool is logged in, in the agent's home: on an agent's
 // page a line for each machine, on a machine's page a line for each agent. An
 // agent can run on a machine that has not probed its home yet. In the other
-// direction only the machine's report says which homes are there; one of a tool
-// its agent no longer uses is left out.
+// direction only the machine's report says which homes are there; it reports every
+// tool, so one that is not its agent's own, or of an agent not in the list, is
+// left out.
 export const HomeLogins: React.FC<Props> = (props) => {
   const byMachine = 'agent' in props;
   const title = byMachine ? 'Logins' : 'Agent homes';
@@ -24,7 +25,7 @@ export const HomeLogins: React.FC<Props> = (props) => {
     ? []
     : (props.machine.logins ?? []).flatMap((l) => {
         const agent = props.agents?.find((a) => a.id === l.agent);
-        return !agent || matchesHomeLogin(agent, l) ? [{ l, name: agent?.name?.trim() }] : [];
+        return agent && matchesHomeLogin(agent, l) ? [{ l, name: agent.name?.trim() }] : [];
       });
   if (!byMachine && !homes.length) return null;
   return (
@@ -41,8 +42,7 @@ export const HomeLogins: React.FC<Props> = (props) => {
               </tr>
             )) : homes.map(({ l, name }) => (
               <tr key={`${l.agent}:${l.harness}`}>
-                {/* One that is not listed: its tool is known from the report alone. */}
-                <td title={l.agent}>{name || <><code>{l.agent}</code> <span className="dim">{harnessName(l.harness)}</span></>}</td>
+                <td title={l.agent}>{name || <code>{l.agent}</code>}</td>
                 <Login machine={props.machine} agentName={name} report={l} unconfirmed={props.unconfirmed} />
               </tr>
             ))}
