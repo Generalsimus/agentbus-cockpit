@@ -120,12 +120,20 @@ export const KeysNavIcon = KeyRound;
 export const PackagesNavIcon = Package;
 export const FeedbackNavIcon = MessageSquare;
 
-export const CopyButton: React.FC<{ text: string; label?: string; copiedLabel?: string }> = ({ text, label, copiedLabel }) => {
+// onCopy: whether the text got there. A browser refuses, and one that opened the
+// page without https from another machine has no clipboard at all.
+export const CopyButton: React.FC<{ text: string; label?: string; copiedLabel?: string; onCopy?: (ok: boolean) => void }> = ({ text, label, copiedLabel, onCopy }) => {
   const [copied, setCopied] = React.useState(false);
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard?.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      onCopy?.(false);
+      return;
+    }
+    onCopy?.(true);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

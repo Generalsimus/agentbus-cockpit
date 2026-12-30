@@ -1184,7 +1184,8 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible, textarea:focus-v
 .rn-detail .grid :is(th, td):last-child { padding-right: 0; }
 .rn-detail code { font-size: var(--fs-xs); }
 .home-logins { table-layout: fixed; }
-.home-logins th:first-child { width: 32%; }
+.home-logins td:first-child { width: 40%; }
+.home-logins .copy { width: auto; min-width: 1.25rem; }
 .home-logins td { overflow-wrap: anywhere; }
 .home-logins .home-line { display: block; white-space: pre-wrap; user-select: all; }
 
