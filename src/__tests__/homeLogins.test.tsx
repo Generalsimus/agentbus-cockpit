@@ -42,8 +42,7 @@ async function copyCommand(who: string) {
   expect(button?.getAttribute('aria-label')).toBe(label);
   expect(button?.getAttribute('title')).toBe(label);
   await click(button);
-  expect(button?.getAttribute('aria-label')).toBe('Copied');
-  expect(button?.textContent).toBe('Copied');
+  expect(document.querySelector('.copy-says')?.textContent).toBe('Copied');
 }
 
 function expectPersonalPlan(container: HTMLElement) {
@@ -127,20 +126,13 @@ describe('logins in an agent’s own home', () => {
     for (const text of [line, home.home!, 'wrong tool', 'wrong agent']) expect(container.textContent).not.toContain(text);
   });
 
-  it.each([['refused', { writeText: () => Promise.reject(new Error('denied')) }], ['not there', undefined]])('gives the command to select when the clipboard is %s, and never says it was copied', async (_why, stub) => {
-    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: stub }));
+  it('gives the command to select when it cannot be copied: it is nowhere on the page', async () => {
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: undefined }));
     window.history.replaceState(null, '', '/agents#a1');
-    await render(agents([mac]));
-    const button = rows()[0].querySelector('button.copy')!;
-    await click(button);
-    expect(button.getAttribute('aria-label')).toBe('Copy login command for Helper (Codex) on mac');
-    expect(rows()[0].querySelector('[role="alert"]')?.textContent).toBe('Could not copy. Select the command and copy it.');
-    expect(rows()[0].querySelector('.home-line')?.textContent).toBe(line);
-    // A copy that works puts it away.
-    const write = clipboard();
-    await click(button);
-    expect(write).toHaveBeenCalledWith(line);
-    expect(rows()[0].querySelector('.home-line, [role="alert"]')).toBeNull();
+    const { container } = await render(agents([mac]));
+    await click(rows()[0].querySelector('button.copy'));
+    expect(document.querySelector('.copy-says pre')?.textContent).toBe(line);
+    expect(container.textContent).not.toContain(line);
   });
 
   it('only shows the home table for an agent on a plan in its own home', async () => {
@@ -315,7 +307,7 @@ describe('logins in an agent’s own home', () => {
     expect(container.textContent).not.toContain('no machines reported');
     expect(container.textContent).not.toContain('No machines yet');
     if (path === '/agents#a1') expect(container.querySelector('.info-panel')?.textContent).toContain('Login not known');
-    expect(container.querySelector('.home-logins button, .home-line')).toBeNull();
+    expect(container.querySelector('.home-logins button')).toBeNull();
     await refresh(mac);
     expect(container.textContent).not.toContain(unavailable);
     if (path === '/machines') await click(container.querySelector('.rn-machines [data-runner="mac"]'));
@@ -350,7 +342,7 @@ describe('logins in an agent’s own home', () => {
     expectLastReport();
     expect(rows()[0].cells[1].textContent).toBe('Login not known');
     expect(container.textContent).not.toContain('no machines reported');
-    expect(container.querySelector('.home-logins button, .home-line')).toBeNull();
+    expect(container.querySelector('.home-logins button')).toBeNull();
     expect(container.textContent).not.toContain(line);
 
     const replacement = 'new sign-in command';

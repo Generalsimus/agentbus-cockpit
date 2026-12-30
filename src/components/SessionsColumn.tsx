@@ -227,7 +227,7 @@ export const SessionsColumn: React.FC<SessionsColumnProps> = ({
                   ? [
                       <span className="s-id">
                         <code>{s.id}</code>
-                        <CopyButton text={s.id} />
+                        <CopyButton text={s.id} onScreen />
                       </span>,
                     ]
                   : []

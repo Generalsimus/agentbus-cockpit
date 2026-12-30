@@ -317,7 +317,7 @@ const TurnPanel: React.FC<TurnPanelProps> = ({
             <span>Turn</span>
             <b>
               {turn.id}
-              <CopyButton text={turn.id} />
+              <CopyButton text={turn.id} onScreen />
             </b>
           </div>
           {/* The folder the turn ran in, cut with an ellipsis; the full path is its tooltip.

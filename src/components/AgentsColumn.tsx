@@ -169,7 +169,7 @@ const AgentPane: React.FC<{ agent: SavedAgent; onClose: () => void; unconfirmed?
           [
             'Id',
             <>
-              <code>{a.id}</code> <CopyButton text={a.id} />
+              <code>{a.id}</code> <CopyButton text={a.id} onScreen />
             </>,
           ],
         ]}

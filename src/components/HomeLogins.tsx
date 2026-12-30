@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AgentNames, agentNames } from '../data/agentNames';
 import { homeLoginOf, homeLoginState, matchesHomeLogin } from '../data/agentHome';
 import { reasonWords } from '../data/machines';
@@ -6,7 +6,6 @@ import type { RunnerHomeLogin, RunnerInfo, SavedAgent } from '../types';
 import { harnessName } from '../words';
 import { CopyButton } from './Icons';
 import { InfoPart } from './InfoPanel';
-import { Notice } from './Notice';
 
 type Props =
   | { agent: SavedAgent; machines?: RunnerInfo[] | null; unconfirmed?: boolean }
@@ -78,24 +77,7 @@ const Login: React.FC<{ machine: RunnerInfo; agentName: string; report?: RunnerH
   return (
     <td>
       <span className={login === 'yes' ? 'ok' : login === 'no' ? 'bad' : 'dim'}>{loginWords(report, unconfirmed)}</span>
-      {line && <CopyLine key={line} line={line} label={`Copy login command for ${agentName} (${harnessName(report!.harness)}) on ${machine.name || machine.id}`} />}
+      {line && <> <CopyButton text={line} label={`Copy login command for ${agentName} (${harnessName(report!.harness)}) on ${machine.name || machine.id}`} /></>}
     </td>
-  );
-};
-
-// Copies the command, which is shown only when that fails.
-const CopyLine: React.FC<{ line: string; label: string }> = ({ line, label }) => {
-  const [failed, setFailed] = useState(false);
-  return (
-    <>
-      {' '}
-      <CopyButton text={line} label={label} copiedLabel="Copied" onCopy={(ok) => setFailed(!ok)} />
-      {failed && (
-        <>
-          <Notice kind="error" role="alert">Could not copy. Select the command and copy it.</Notice>
-          <code className="home-line">{line}</code>
-        </>
-      )}
-    </>
   );
 };

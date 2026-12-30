@@ -413,7 +413,7 @@ const PolicyJson: React.FC<{ k: ApiKey }> = ({ k }) => {
   return (
     <div className="key-json">
       <pre>{text}</pre>
-      <CopyButton text={text} label="Copy the policy" />
+      <CopyButton text={text} label="Copy the policy" onScreen />
     </div>
   );
 };
@@ -438,7 +438,7 @@ const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; names: Agen
         [
           'Id',
           <>
-            <code>{k.id}</code> <CopyButton text={k.id} />
+            <code>{k.id}</code> <CopyButton text={k.id} onScreen />
           </>,
         ],
       ]}
@@ -586,7 +586,7 @@ export const NewKeyDialog: React.FC<{ api: ApiKeysApi; onSent: () => void; onClo
         <div className="nd-field">
           <FieldLabel name={made.name} />
           <div>
-            <code className="cs-code key-value">{made.key}</code> <CopyButton text={made.key} />
+            <code className="cs-code key-value">{made.key}</code> <CopyButton text={made.key} onScreen />
           </div>
           <span className="nd-note">Copy it now. It is shown this once, and AgentBus keeps no copy.</span>
         </div>

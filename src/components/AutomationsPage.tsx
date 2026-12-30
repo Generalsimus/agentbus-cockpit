@@ -371,7 +371,7 @@ const About: React.FC<{
 
 const Id: React.FC<{ id: string }> = ({ id }) => (
   <>
-    <code>{id}</code> <CopyButton text={id} />
+    <code>{id}</code> <CopyButton text={id} onScreen />
   </>
 );
 
@@ -397,7 +397,7 @@ const InputValue: React.FC<Sessions & { v: unknown; agentOf: (text: string) => s
 const Folded: React.FC<{ title: string; text: string }> = ({ title, text }) => (
   <details className="auto-fold">
     <summary>{title}</summary>
-    <CopyButton text={text} />
+    <CopyButton text={text} onScreen />
     <pre className="ctx-text">{text}</pre>
   </details>
 );

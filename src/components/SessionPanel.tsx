@@ -77,7 +77,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
             <span>Session</span>
             <b>
               {session.id}
-              <CopyButton text={session.id} />
+              <CopyButton text={session.id} onScreen />
             </b>
           </div>
         </div>

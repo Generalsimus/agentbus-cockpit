@@ -801,7 +801,7 @@ const TurnBlock = React.memo(function TurnBlock({
         {/* An earlier reply is markdown too; copy its own source. */}
         {!turn.replyTruncated && (
           <div className="m-copy-row">
-            <CopyButton text={a.text} copiedLabel="Copied" />
+            <CopyButton text={a.text} />
           </div>
         )}
       </div>
@@ -931,7 +931,7 @@ const TurnBlock = React.memo(function TurnBlock({
                 hidden while the reply is only the recorded preview. */}
             {!turn.replyTruncated && (
               <div className="m-copy-row">
-                <CopyButton text={answer} copiedLabel="Copied" />
+                <CopyButton text={answer} />
               </div>
             )}
           </div>
