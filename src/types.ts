@@ -420,6 +420,9 @@ export interface RunnerInfo {
   inventory?: { turns?: { total: number }; folder_jobs?: { total: number }; cpus?: number };
   // Set when it speaks an older runner protocol: it runs an older AgentBus.
   older_protocol?: number;
+  // The AgentBus its runner runs, such as 0.8.0. Absent before its first
+  // report, and from 0.7.8 or before, which reports none.
+  version?: string;
   labels: string[];
   // From its report; absent before its first one.
   os?: string;

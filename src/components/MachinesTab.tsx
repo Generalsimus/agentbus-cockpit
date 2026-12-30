@@ -162,6 +162,11 @@ const MachinesTable: React.FC<{
 const finishingWords = ({ finishing }: RunnerInfo): string | undefined =>
   finishing && (finishing.turns > 0 ? `${STATE.finishing} · ${plural(finishing.turns, 'turn')} left` : STATE.finishing);
 
+// The AgentBus a machine runs. One that has reported and names none runs 0.7.8
+// or before.
+const versionOf = (r: RunnerInfo): React.ReactNode =>
+  r.version || (r.generation !== undefined ? '0.7.8 or before' : <span className="dim">not reported yet</span>);
+
 // What is wrong with a machine, if anything.
 const MachineStatus: React.FC<{ r: RunnerInfo }> = ({ r }) =>
   !r.online ? (
@@ -451,6 +456,7 @@ const RunnerDetail: React.FC<{
       <InfoPart title="About">
         <Facts
           of={[
+            ['AgentBus', versionOf(r)],
             ['OS', osOf(r) || <span className="dim">not reported yet</span>],
             ['CPUs', r.inventory?.cpus],
             ['Labels', labelsOf(r)],

@@ -277,6 +277,18 @@ describe('the picked machine', () => {
     expect(r.container.querySelector('.pg-side')!.textContent).toContain('This machine runs an older AgentBus. It takes no work until it is updated there.');
   });
 
+  it('shows the AgentBus a machine runs, 0.7.8 or before when it reported none', async () => {
+    const said = async (m: Partial<RunnerInfo>) => {
+      const r = await render(<MachinesView runners={[{ ...full, generation: undefined, ...m }]} error={null} />);
+      const text = factsOf(r.container.querySelector('.pg-side')!).get('AgentBus')!.textContent;
+      r.unmount();
+      return text;
+    };
+    expect(await said({ version: '0.8.0', generation: 3 })).toBe('0.8.0');
+    expect(await said({ generation: 3 })).toBe('0.7.8 or before');
+    expect(await said({})).toBe('not reported yet');
+  });
+
   it('says a machine is finishing, with how many turns are left, and no count at 0', async () => {
     const at = (turns: number) => ({ ...full, id: `m${turns}`, finishing: { turns } });
     const r = await render(<MachinesView runners={[at(2), at(1), at(0), { ...full, id: 'on' }]} error={null} />);
