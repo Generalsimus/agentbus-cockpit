@@ -126,6 +126,23 @@ describe('New session and what its agent needs of a machine', () => {
     expect(start().disabled).toBe(false);
   });
 
+  it('the picked agent removed while the form is open: another is picked, and one still there stays', async () => {
+    const onStart = vi.fn(async () => {});
+    const other = { ...lead, id: 'a_3', name: 'Other' };
+    const load = async () => [lead, other, gemini];
+    const form = (list: SavedAgent[]) => (
+      <NewSessionDialog loadAgents={load} savedAgents={list} initialAgent="a_3" onStart={onStart} onClose={() => {}} folders={folders} machines={[box]} />
+    );
+    const r = await render(form([lead, other, gemini]));
+    await act(async () => r.root.render(form([lead, other])));
+    expect(selectIn(dialog(), 'agent')!.textContent).toContain('Other');
+    await act(async () => r.root.render(form([lead])));
+    expect(selectIn(dialog(), 'agent')!.textContent).toContain('Lead');
+    await pickFolder('on-box');
+    await click(start());
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ agent: 'a_1' }), undefined);
+  });
+
   it('when none can run it, says why in the words of the service, and Start is off', async () => {
     await open(gemini, [mac, air]);
     expect([...dialog().querySelectorAll('.form-warn')].map((n) => n.textContent)).toEqual([WHY_MAC, WHY_AIR]);

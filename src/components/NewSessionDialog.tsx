@@ -199,15 +199,19 @@ export const NewSessionDialog: React.FC<NewSessionDialogProps> = ({
   // no harness list, every agent can be picked; the service says why not.
   const found = (a: SavedAgent) => canStart(a, harnesses);
 
+  // A list of agents read: the one picked stays while it is there and can start.
+  const take = (list: SavedAgent[], hs: Harness[] | undefined) => {
+    setAgents(list);
+    setAgent((cur) => usualAgent(list, hs, cur));
+  };
   useEffect(() => {
     let active = true;
     Promise.all([loadAgents(), loadHarnesses ? loadHarnesses().catch(() => undefined) : Promise.resolve(undefined)]).then(
       ([list, read]) => {
         if (!active) return;
         const hs = read ?? knownHarnesses;
-        setAgents(list);
         setHarnesses(hs);
-        setAgent((cur) => usualAgent(list, hs, cur));
+        take(list, hs);
       },
       // The agents it opened with still stand.
       (err: Error) => active && !known && setAgentsError(err.message || 'The agents could not be read.')
@@ -219,7 +223,7 @@ export const NewSessionDialog: React.FC<NewSessionDialogProps> = ({
 
   // The agents read again while the form is open: where each can run may have changed.
   useEffect(() => {
-    if (savedAgents) setAgents((cur) => cur && savedAgents);
+    if (savedAgents && agents) take(savedAgents, harnesses);
   }, [savedAgents]);
 
   // The form is drawn whole, once its agents are known: the agent's line and what
