@@ -59,7 +59,7 @@ interface ConvoColumnProps {
   // whether a run still holds the session open.
   resumable?: boolean;
   open?: boolean;
-  // The session's own agent was removed: only a "!" command still runs in it.
+  // The service shows that the session's own agent was removed: only a "!" command still runs in it.
   // The words for it are the session's why.
   agentRemoved?: boolean;
   // Given only when the source can continue sessions. Rejects with the API's
@@ -1925,7 +1925,7 @@ export const ConvoColumn: React.FC<ConvoColumnProps> = ({
                 <span className="dim">{session.started ? 'No agent set' : 'Agent not known'}</span>
               </span>
             ) : (
-              <span className="c-agent" data-agent={headAgent} title={ownSaved ? agentTip(ownSaved) : names.gone(headAgent) ? headAgent : undefined}>
+              <span className="c-agent" data-agent={headAgent} title={ownSaved ? agentTip(ownSaved) : names.unlisted(headAgent) ? headAgent : undefined}>
                 {agentStatus && ownSaved && agentStatus(ownSaved)}
                 <span className="c-agent-name">{names.of(headAgent, rowHarness)}</span>
               </span>

@@ -885,10 +885,6 @@ export interface DataSource {
   // (data/steer.ts). null for an answer the cockpit cannot read.
   getMessage?(session: string, message: string): Promise<MessageState | null>;
   listAgents?(): Promise<SavedAgent[]>;
-  // GET /api/v0/agents/{id}: whether the service has no such agent. The list
-  // leaves out one the key may not read; asked for it by its id, the service
-  // refuses it, and this rejects.
-  agentMissing?(id: string): Promise<boolean>;
   // Where a queued message's turn stands, by the session and turn
   // POST /api/v0/turns answered with.
   queuedTurn?(session: string, turn: string): Promise<QueuedTurn>;

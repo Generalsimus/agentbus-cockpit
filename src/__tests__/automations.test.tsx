@@ -108,7 +108,7 @@ function service() {
     if (path === '/runners') return json(200, { runners: [], pending: [], record: null });
     if (path === '/packages') return json(200, { packages: s.packages });
     if (path === '/packages/automation/gap_scan') return json(200, gapScan());
-    if (path === '/keys/me') return json(200, { id: KEY, name: 'me', policy: {} });
+    if (path === '/keys/me') return json(200, { id: KEY, name: 'me', policy: {}, inherits: [] });
     if (path === '/keys') return json(200, { keys: [{ id: KEY, name: 'ci', policy: { allow: [{ action: 'startTurn', on: 'Agent::"Scout"' }] } }] });
     if (path === '/automations' && method === 'GET')
       return json(200, { automations: Object.values(s.files).map((p) => ({ name: p.package, version: p.version, title: p.title, summary: p.description.split('\n')[0], on: p.on, added: '2026-12-25T07:00:00Z', ...s.says[p.package], ...(s.runsHidden ? { runs_hidden: true } : { last_run: s.runs.find((r) => r.automation === p.package) }) })) });
@@ -408,7 +408,8 @@ describe('whether the last run worked', () => {
     // The cockpit reads the ons once for its sessions' waits, on every page.
     const reads = () => s.log.filter((r) => /^\/(automations|ons|keys)/.test(r.path)).map((r) => r.path).filter((p, i, all) => p !== '/ons' || all.indexOf(p) !== i);
     const c = await open();
-    expect(reads()).toEqual(['/automations']);
+    // And its own key once: whether it sees every agent there is.
+    expect(reads().sort()).toEqual(['/automations', '/keys/me']);
     s.log.length = 0;
     await pick(c);
     expect(reads()).toEqual(['/automations/gap_scan', '/automations/runs?limit=20&automation=gap_scan']);
@@ -416,7 +417,7 @@ describe('whether the last run worked', () => {
     // A run in the address is one more. It has ended, so opening it reads nothing again.
     s.log.length = 0;
     await open(`/automations#${R2}`);
-    expect(reads().sort()).toEqual(['/automations', '/automations/gap_scan', `/automations/runs/${R2}`, '/automations/runs?limit=20&automation=gap_scan'].sort());
+    expect(reads().sort()).toEqual(['/automations', '/keys/me', '/automations/gap_scan', `/automations/runs/${R2}`, '/automations/runs?limit=20&automation=gap_scan'].sort());
   });
 
   it('shows older runs when asked', async () => {

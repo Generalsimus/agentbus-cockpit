@@ -97,8 +97,11 @@ enforces it.
 - **One icon per action.** Every icon comes from `Icons.tsx`, one per action, used the same way
   on every page. No inline SVG and no direct icon-library import in a screen.
 - **An agent is called by its name.** Every screen asks `AgentNames` (`src/data/agentNames.ts`): its
-  name now, the name it had, else "removed agent", and never its id. No agent is called removed before
-  the list is read. An id stays on hover or in an "Id" row.
+  name now, the name it had, and never its id. An id stays on hover or in an "Id" row.
+- **A key sees only its own work.** What it does not see is answered as what is not there (404), so
+  no screen says which it is. An agent with no known name is "removed agent" only where the service
+  shows it: a root key, which sees every agent, does not list it, or its session's `why` says so.
+  Else it is named by its tool, or "an agent".
 - **One copy button.** `CopyButton` in `Icons.tsx` says itself that it copied, or that it could not,
   with the text to select. Give it `onScreen` when that text is already beside it. No caller adds
   words of its own.

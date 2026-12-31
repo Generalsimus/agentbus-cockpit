@@ -142,9 +142,12 @@ export function apiKeysOf(data: unknown): ApiKey[] {
   return rows.filter((k): k is ApiKey => isObject(k) && typeof k.id === 'string' && typeof k.name === 'string');
 }
 
-// Whether the key me may read and end k's sign-ins: k is me, or below it. Any
-// other is refused.
-export const maySignOut = (k: ApiKey, me: string | undefined) => !!me && (k.id === me || (k.inherits ?? []).includes(me));
+// Whether a key is a root key: none is above it, and it sees all that any key made.
+export const isRoot = (k: ApiKey) => !k.made_by && k.inherits?.length === 0;
+
+// Whether the key me may change k's policy, and read and end its sign-ins: k is me,
+// or below it. Any other is refused.
+export const mayChange = (k: ApiKey, me: string | undefined) => !!me && (k.id === me || (k.inherits ?? []).includes(me));
 
 // The keys as a tree, by made_by: each with the keys made from it. A key whose
 // maker is not listed is a top.
@@ -377,13 +380,13 @@ export function readsEverySession(p: KeyPolicy | undefined): boolean {
   return p.forbid === undefined || (Array.isArray(p.forbid) && !p.forbid.some(hides));
 }
 
-// Whether the key a cockpit calls with lists every session: neither it nor a
-// key above it hides one. What cannot be read is a no.
-export async function listsEverySession(api: Pick<ApiKeysApi, 'me' | 'list'>): Promise<boolean> {
+// Whether the key a cockpit calls with lists every session: a root key none of
+// whose lines hides one. A key below it sees its own work and what is shared with
+// it, whatever its lines say. What cannot be read is a no.
+export async function listsEverySession(api: Pick<ApiKeysApi, 'me'>): Promise<boolean> {
   try {
     const me = await api.me();
-    const above = me.inherits?.length ? await api.list() : [];
-    return [me, ...(me.inherits ?? []).map((id) => above.find((k) => k.id === id))].every((k) => readsEverySession(k?.policy));
+    return isRoot(me) && readsEverySession(me.policy);
   } catch {
     return false;
   }

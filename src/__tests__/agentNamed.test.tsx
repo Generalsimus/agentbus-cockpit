@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Every screen names an agent that left the list by the name it had, else as a
-// removed agent, and never by its id. While the list is not read, or could not
+// removed agent where the service shows it was removed, and never by its id. While the list is not read, or could not
 // be, it calls no agent removed.
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -79,7 +79,12 @@ describe('an agent that is not in the list', () => {
 
   it('is a removed agent when no name is known', async () => {
     const r = 'removed agent';
-    expect(await named({ listAgents: async () => [HERE] })).toEqual({ header: r, turn: r, result: r, box: 'Message the agent…', map: r, key: r });
+    expect(await named({ listAgents: async () => [HERE], ownApiKey: async () => KEY })).toEqual({ header: r, turn: r, result: r, box: 'Message the agent…', map: r, key: r });
+  });
+
+  it('is called nothing wrong by a key that sees only its own work', async () => {
+    const t = 'Claude Code';
+    expect(await named({ listAgents: async () => [HERE] })).toEqual({ header: t, turn: t, result: 'an agent', box: `Message ${t}…`, map: 'hi', key: 'an agent' });
   });
 
   it.each<[string, () => Promise<SavedAgent[]>]>([
@@ -93,7 +98,7 @@ describe('an agent that is not in the list', () => {
 
   it('keeps the name the list had, and is not called removed before the list is read again', async () => {
     let list: () => Promise<SavedAgent[]> = async () => [HERE];
-    const { c, push } = await open('/', { listAgents: () => list() });
+    const { c, push } = await open('/', { listAgents: () => list(), ownApiKey: async () => KEY });
     const header = () => c.querySelector('.c-agent-name')!.textContent;
     expect(header()).toBe('removed agent');
     // Changed, and the read of it is on its way: it may be there now.
@@ -114,7 +119,7 @@ describe('an agent that is not in the list', () => {
 it('an automation that names an agent by its id says its name', async () => {
   const { stepWords, startsWords } = await import('../data/automations');
   const { agentNames } = await import('../data/agentNames');
-  const { written } = agentNames([HERE]);
+  const { written } = agentNames([HERE], undefined, true, { seesAll: true });
   const asks = (agent: string) => stepWords({ id: 'a', uses: 'ask_agent', with: { agent, prompt: 'Go.' } }, {}, undefined, written);
   expect([HERE.id, GONE, 'Writer'].map(asks)).toEqual(['Asks Builder: Go.', 'Asks removed agent: Go.', 'Asks Writer: Go.']);
   const starts = (agent: string) => startsWords({ event: { event: 'turn.completed', filter: { agent } } }, {}, (x) => x, vi.fn(), written);

@@ -65,14 +65,12 @@ describe('whether the key lists every session', () => {
     [undefined, false],
   ])('%j: %s', (policy, yes) => expect(readsEverySession(policy)).toBe(yes));
 
-  it('asks of the keys above too, and an unread one is a no', async () => {
-    const key = (id: string, policy: KeyPolicy, inherits?: string[]) => ({ id, name: id, policy, inherits }) as ApiKey;
-    const api = (me: ApiKey, list: () => Promise<ApiKey[]>) => ({ me: async () => me, list });
-    const me = key('me', {}, ['up']);
-    expect(await listsEverySession(api(me, async () => [key('up', {})]))).toBe(true);
-    expect(await listsEverySession(api(me, async () => [key('up', { forbid: [{ action: 'read' }] })]))).toBe(false);
-    expect(await listsEverySession(api(me, async () => []))).toBe(false);
-    expect(await listsEverySession(api(me, async () => Promise.reject(new Error('no'))))).toBe(false);
+  it('is a yes for a root key alone: one below it sees its own work, and an unread one is a no', async () => {
+    const key = (policy: KeyPolicy, inherits: string[]) => ({ me: async () => ({ id: 'me', name: 'me', policy, inherits }) as ApiKey });
+    expect(await listsEverySession(key({}, []))).toBe(true);
+    expect(await listsEverySession(key({ forbid: [{ action: 'read' }] }, []))).toBe(false);
+    expect(await listsEverySession(key({}, ['up']))).toBe(false);
+    expect(await listsEverySession({ me: async () => Promise.reject(new Error('no')) })).toBe(false);
   });
 });
 
@@ -232,7 +230,7 @@ describe('the archive on screen', () => {
   });
 
   it('names no number when the key may not list every session', async () => {
-    const key = { id: 'me', name: 'me', policy: { forbid: [{ action: 'read', on: 'Session::x' }] } } as ApiKey;
+    const key = { id: 'me', name: 'me', policy: { forbid: [{ action: 'read', on: 'Session::x' }] }, inherits: [] as string[] } as ApiKey;
     const no = async () => Promise.reject(new Error('no'));
     const s = await open(vi.fn(), { listApiKeys: async () => [], ownApiKey: async () => key, createApiKey: no, updateApiKey: no, apiKeyMade: no, listKeySignIns: no, endKeySignIn: no } as Partial<DataSource>);
     await click(s.btn());

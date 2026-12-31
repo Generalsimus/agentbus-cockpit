@@ -11,7 +11,7 @@ import {
   KeySignIn,
   keyTree,
   MadeKey,
-  maySignOut,
+  mayChange,
   mayDo,
   Narrow,
   NARROWS,
@@ -304,7 +304,7 @@ export const ApiKeysPage: React.FC<
   // this cockpit's own may end: the service refuses the rest, and records it.
   const meId = me?.id;
   const readSignIns = useCallback(async () => {
-    const mayAsk = (list ?? []).filter((k) => maySignOut(k, meId));
+    const mayAsk = (list ?? []).filter((k) => mayChange(k, meId));
     const got = await Promise.all(
       mayAsk.map((k) =>
         api.signIns(k.id).catch((e: Error) => (statusOf(e) === 404 ? [] : e)), // 404: the key ended since the list was read
@@ -452,8 +452,8 @@ const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; names: Agen
 const EndsWith: React.FC<{ agent: string; names: AgentNames; onOpen?: (id: string) => void }> = ({ agent, names, onOpen }) => {
   const name = names.known(agent);
   if (!name) return isHarness(agent) ? <>With the key above it. Turns that name {agent} and no saved agent use it.</> : <>With its agent.</>;
-  // One in the list no more has no page to open.
-  if (!onOpen || names.gone(agent)) return <>With its agent, {name}.</>;
+  // One that is not in the list has no page to open.
+  if (!onOpen || names.unlisted(agent)) return <>With its agent, {name}.</>;
   return (
     <>
       With its agent:{' '}

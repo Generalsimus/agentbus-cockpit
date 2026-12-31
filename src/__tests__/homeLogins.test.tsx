@@ -284,7 +284,7 @@ describe('logins in an agent’s own home', () => {
   // The report has every tool in every home: without the agent, none is known to be its own.
   it('has one line on /machines for an agent that is not in the list, by name if known, and no command', async () => {
     const report = { ...mac, logins: [home, { ...home, harness: 'claude', login: 'yes' as const }, { ...home, agent: 'a3' }, { ...home, agent: 'a2' }] };
-    const names = agentNames([other], new Map([['a3', 'Scout']]));
+    const names = agentNames([other], new Map([['a3', 'Scout']]), true, { seesAll: true });
     const { container } = await render(<MachinesView runners={[report]} error={null} agents={[other]} names={names} />);
     expect(rows().map((r) => [...r.cells].map((x) => x.textContent!.trim()))).toEqual([
       ['removed agent', 'Login not known'], ['Scout · removed', 'Login not known'], ['Writer', 'Logged in: no'],

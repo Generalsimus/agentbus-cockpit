@@ -29,7 +29,7 @@ import { IntegrationsPage } from './components/IntegrationsPage';
 import { TokensPage } from './components/TokensPage';
 import { ModelsPage } from './components/ModelsPage';
 import { PackagesPage } from './components/PackagesPage';
-import { ApiKeysApi, listsEverySession } from './data/apiKeys';
+import { ApiKeysApi, isRoot, listsEverySession } from './data/apiKeys';
 import { isUnauthorized } from './data/connection';
 import { Again, UnsentText } from './data/unsent';
 import { AgentStatus, signInOf } from './components/SignInDot';
@@ -55,7 +55,7 @@ import { loginOfAgent } from './data/agentHome';
 import { useQueue } from './data/useJobs';
 import { addRun } from './data/shell';
 import { sessionAgent } from './data/sessionAgent';
-import { agentNames, rememberAgentNames } from './data/agentNames';
+import { agentNames, rememberAgentNames, saidRemoved } from './data/agentNames';
 import { startsWithoutWorkspace } from './data/sessionStart';
 import { addStreamedCost, addTurnEvents, createEmptyUsage, turnDetail, turnOrigin } from './data/turns';
 import {
@@ -553,15 +553,35 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   const [agentsRead, setAgentsRead] = useState<number | null>(null);
   const agentsWhole = !!savedAgents && !agentsFailed && agentsRead === agentsChanges;
   const rowNames = JSON.stringify([...new Map((allSessions ?? []).flatMap((s) => (s.agent_id && s.agent_name ? [[s.agent_id, s.agent_name] as const] : [])))].sort());
+  const rowsRemoved = JSON.stringify(saidRemoved(allSessions ?? []).sort());
+  // Whether the key sees all there is, as a root key does. Undefined until its own
+  // row is read: then nothing is said of what is not listed.
+  const [seesAll, setSeesAll] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (seesAll !== undefined || !dataSource.ownApiKey) return;
+    let active = true;
+    dataSource.ownApiKey().then(
+      (k) => active && setSeesAll(isRoot(k)),
+      () => undefined
+    );
+    return () => {
+      active = false;
+    };
+    // A read that failed is tried again with the agents.
+  }, [dataSource, seesAll, agentsRead]);
   const names = useMemo(
-    () => agentNames(savedAgents, new Map([...namesSeen.current, ...(JSON.parse(rowNames) as [string, string][])]), agentsWhole),
-    [savedAgents, rowNames, agentsWhole]
+    () =>
+      agentNames(savedAgents, new Map([...namesSeen.current, ...(JSON.parse(rowNames) as [string, string][])]), agentsWhole, {
+        seesAll,
+        removed: new Set(JSON.parse(rowsRemoved) as string[]),
+      }),
+    [savedAgents, rowNames, agentsWhole, seesAll, rowsRemoved]
   );
   const nameOf = (id?: string, harness?: string) => (id ? names.of(id, harness) : undefined);
   // What each part of a saved agent's line is, on hover over its name.
   const tipOf = (id?: string) => {
     const saved = savedAgents?.find((a) => a.id === id);
-    return saved ? agentTip(saved) : names.gone(id) ? id : undefined;
+    return saved ? agentTip(saved) : names.unlisted(id) ? id : undefined;
   };
   // An archived session is hidden by default, shown with "Show archived".
   const [showArchived, setShowArchived] = useState(false);
@@ -2149,24 +2169,9 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       }
     : null;
 
-  // Whether the shown session's own agent was removed. The list of agents
-  // leaves out one this key may not read, so the service is asked for the one
-  // it does not have. A harness's name (a command's, an old default agent's)
-  // is no saved agent.
+  // The shown session's own agent. A harness's name (a command's, an old default
+  // agent's) is no saved agent.
   const own = sessionAgent(sessionView ?? undefined);
-  const unlisted = own.id !== own.harness && savedAgents && !agentsFailed && !savedAgents.some((a) => a.id === own.id) ? own.id : '';
-  const [missingAgent, setMissingAgent] = useState('');
-  useEffect(() => {
-    if (!unlisted || !dataSource.agentMissing) return;
-    let active = true;
-    dataSource.agentMissing(unlisted).then(
-      (missing) => active && setMissingAgent(missing ? unlisted : ''),
-      () => active && setMissingAgent('')
-    );
-    return () => {
-      active = false;
-    };
-  }, [dataSource, unlisted, savedAgents]);
 
   // A text for the message box: the conversation takes it once, then it is
   // cleared.
@@ -2404,7 +2409,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       />
     );
   }
-  if (pageShown && page === 'models') return <ModelsPage {...foot} api={secretsApi!} agents={savedAgents} />;
+  if (pageShown && page === 'models') return <ModelsPage {...foot} api={secretsApi!} agents={savedAgents} everyAgent={seesAll} />;
   if (pageShown && page === 'automations') {
     return (
       <AutomationsPage
@@ -2562,7 +2567,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
           key={pendingKey(sessionView.id)}
           session={sessionView}
           resumable={sessionView.resumable}
-          agentRemoved={unlisted !== '' && missingAgent === unlisted}
+          agentRemoved={own.id !== own.harness && names.gone(own.id)}
           archived={sessionView.archived}
           open={sessionView.open}
           onSend={sendMessage}

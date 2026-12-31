@@ -551,15 +551,6 @@ export class LiveDataSource implements DataSource {
     return Array.isArray(data.agents) ? data.agents : [];
   }
 
-  // GET /api/v0/agents/{id}: 404 when there is no such agent, 403 when the key
-  // may not read it.
-  async agentMissing(id: string): Promise<boolean> {
-    const res = await this.request(`${this.baseUrl}/api/v0/agents/${encodeURIComponent(id)}`, { headers: this.headers() });
-    if (res.status === 404) return true;
-    if (!res.ok) throw new Error(await apiError(res));
-    return false;
-  }
-
   // POST /api/v0/agents: 201 with the new agent; 400 with why a field is refused.
   // It is made from a package, and the body's own fields lie over the package's
   // (DESIGN_packages 5.2).
