@@ -356,7 +356,8 @@ export const ApiKeysPage: React.FC<
                   cost?.calls || undefined,
                   formatWhen(k.last_used) || undefined,
                 ]}
-                actions={<RowAction act="edit" name={name} open={editing.has(k.id)} onClick={() => setEditing((x) => (x.has(k.id) ? new Set([...x].filter((id) => id !== k.id)) : new Set([...x, k.id])))} />}
+                // The policy of a key that is not this cockpit's own or below it is not its to change.
+                actions={(!me || mayChange(k, me.id)) && <RowAction act="edit" name={name} open={editing.has(k.id)} onClick={() => setEditing((x) => (x.has(k.id) ? new Set([...x].filter((id) => id !== k.id)) : new Set([...x, k.id])))} />}
               >
                 {(editing.has(k.id) || unread !== null || (Array.isArray(browsers) && browsers.length > 0)) && (
                   <>

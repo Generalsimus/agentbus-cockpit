@@ -91,6 +91,18 @@ describe('a session another key shares', () => {
   });
 });
 
+describe('the API keys page', () => {
+  const edits = async (me: ApiKey) => {
+    const c = await open('/keys', me);
+    return [ROOT, ALICE, CAROL, BOB].filter((k) => c.querySelector(`[data-key="${k.id}"] button[aria-label^="Edit"]`)).map((k) => k.name);
+  };
+  it('offers the change of a policy on the key itself and those below it, as the service allows', async () => {
+    expect(await edits(ALICE)).toEqual(['alice', 'carol']);
+    unmountAll();
+    expect(await edits(ROOT)).toEqual(['first key', 'alice', 'carol', 'bob']);
+  });
+});
+
 describe('a model key', () => {
   const usedBy = async (me: ApiKey) => {
     const c = await open('/models', me, {}, { listSecrets: async () => [{ name: 'model/openai', set: true }] as never, putSecret: no, removeSecret: no });
