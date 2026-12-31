@@ -69,6 +69,7 @@ const shared = async (...args: [ApiKey, Partial<SessionSummary>?]) => {
   return c;
 };
 const foot = (c: HTMLElement) => c.querySelector('#c-reply .reply-why')?.textContent;
+const links = (c: HTMLElement) => c.querySelectorAll('#convo [data-session-link="s_hidden"]').length;
 
 describe('a session another key shares', () => {
   it('has an agent that is not called removed, and may take more turns', async () => {
@@ -85,9 +86,16 @@ describe('a session another key shares', () => {
     expect(foot(c)).toBe(WHY);
   });
 
+  it('links to no session the key does not see', async () => {
+    const c = await shared(ALICE);
+    expect(c.querySelector('.reply-card, .m-origin')).not.toBeNull();
+    expect(links(c)).toBe(0);
+  });
+
   it('is as it was for a root key', async () => {
     const c = await shared(ROOT);
     expect(c.querySelector('.c-agent-name')!.textContent).toBe('removed agent');
+    expect(links(c)).toBe(1);
   });
 });
 

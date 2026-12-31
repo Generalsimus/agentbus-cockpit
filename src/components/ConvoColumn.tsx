@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Again, SendFailure, sendFailure } from '../data/unsent';
 import { formatElapsed, liveStatus, LiveTurn, RUNNER_WAIT_MS, steadyNow } from '../data/liveStatus';
 import { neverStarted, turnNotes } from '../data/turns';
@@ -280,6 +280,10 @@ const Delivered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
+// Whether the key does not see a session, so nothing opens it: what names it is
+// then text.
+export const UnseenSession = createContext<(id: string) => boolean>(() => false);
+
 // A link to another session: the one asked work ran in, or the one that
 // asked. Its text is the line it stands in for. Its click opens that session
 // only, not the turn it sits in.
@@ -287,19 +291,22 @@ const OpenSessionLink: React.FC<{ session: string; onOpen: (id: string) => void;
   session,
   onOpen,
   children,
-}) => (
-  <Button
-    kind="link"
-    className="origin-link"
-    data-session-link={session}
-    onClick={(e) => {
-      e.stopPropagation();
-      onOpen(session);
-    }}
-  >
-    {children}
-  </Button>
-);
+}) =>
+  useContext(UnseenSession)(session) ? (
+    children
+  ) : (
+    <Button
+      kind="link"
+      className="origin-link"
+      data-session-link={session}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(session);
+      }}
+    >
+      {children}
+    </Button>
+  );
 
 // The line above a turn's message when the person did not type it: a
 // delivered result names the agent that did the work, and is a link to the
@@ -482,6 +489,7 @@ const ResultCard: React.FC<{
   const first = state?.split(/[\s(]/)[0] ?? '';
   const asked = turnState(first);
   const word = asked && state ? stateWord(asked) + state.slice(first.length) : state;
+  const unseen = useContext(UnseenSession);
   return (
     <div className={`tcard reply-card${kind === 'Command' ? ' command' : ''}`} data-reply-to={replyTo} data-session-from={session}>
       <div className="reply-h">
@@ -498,7 +506,7 @@ const ResultCard: React.FC<{
       {/* Only a preview of the result is loaded yet: say so, as a cut
           prompt does, until the whole one arrives. */}
       {cut && <div className="reply-more">…</div>}
-      {session && onOpenSession && (
+      {session && onOpenSession && !unseen(session) && (
         <div className="reply-foot">
           <OpenSessionLink session={session} onOpen={onOpenSession}>
             Open its {SESSION}

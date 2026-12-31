@@ -4,7 +4,7 @@ import { composing } from './utils/composing';
 import rawSessionsJsonl from '../testdata/sessions-v0.jsonl?raw';
 import { AgentsColumn, AgentsPage } from './components/AgentsColumn';
 import type { FootProps } from './components/ColumnFoot';
-import { ConvoColumn, messageKey, Pending, PendingUpdate, QueuedRow } from './components/ConvoColumn';
+import { ConvoColumn, messageKey, Pending, PendingUpdate, QueuedRow, UnseenSession } from './components/ConvoColumn';
 import { AgentDraft, AgentSaved, AgentsDialog, agentTip, saysMore } from './components/AgentsDialog';
 import { AppsPage, AppsApi } from './components/AppsPage';
 import { MachinesPage } from './components/MachinesPage';
@@ -577,6 +577,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       }),
     [savedAgents, rowNames, agentsWhole, seesAll, rowsRemoved]
   );
+  const unseenSession = useCallback((id: string) => seesAll === false && !!allSessions && !allSessions.some((s) => s.id === id), [seesAll, allSessions]);
   const nameOf = (id?: string, harness?: string) => (id ? names.of(id, harness) : undefined);
   // What each part of a saved agent's line is, on hover over its name.
   const tipOf = (id?: string) => {
@@ -2466,6 +2467,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
 
   return (
     <FoldersContext.Provider value={folders}>
+    <UnseenSession.Provider value={unseenSession}>
     <div
       id="app"
       className={`${panelOpen ? 'panel' : 'nopanel'}${agentsMenu && columns.narrow ? ' agents-open' : ''}`}
@@ -2751,6 +2753,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       )}
       {agentsDialogEl}
     </div>
+    </UnseenSession.Provider>
     </FoldersContext.Provider>
   );
 };
