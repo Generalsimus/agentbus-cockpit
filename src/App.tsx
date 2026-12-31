@@ -1631,6 +1631,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   }, [dataSource]);
   const removeAgent = async (id: string) => {
     await dataSource.removeAgent!(id);
+    setSavedAgent((s) => (s?.id === id ? null : s));
     setAgentsKey((k) => k + 1);
   };
   // A draft's first message: the session and its first turn. The one place
@@ -2441,7 +2442,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   if (pageShown && page === 'packages') {
     return (
       <>
-        <PackagesPage {...foot} source={dataSource} onAgent={setSavedAgent} />
+        <PackagesPage {...foot} source={dataSource} saved={savedAgent} onAgent={setSavedAgent} />
         {agentsDialogEl}
       </>
     );

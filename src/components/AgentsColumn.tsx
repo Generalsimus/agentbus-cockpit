@@ -52,6 +52,16 @@ interface AgentsListProps {
   onOpenSignIn?: (agent: SavedAgent) => void;
 }
 
+// SaveWarnings is what the service warned of in its reply to the last save of an
+// agent, above the agents and on the Packages page, where one is made too. It is
+// read from the reply alone: the list may not have the agent yet.
+export const SaveWarnings: React.FC<{ of?: SavedAgent | null }> = ({ of }) =>
+  of?.warnings?.map((w) => (
+    <Notice key={w} kind="warn" className="ag-warned">
+      {`${of.name}: ${w}`}
+    </Notice>
+  ));
+
 const AgentsList: React.FC<AgentsListProps & { wide?: boolean }> = ({
   agents,
   reading,
@@ -71,16 +81,9 @@ const AgentsList: React.FC<AgentsListProps & { wide?: boolean }> = ({
   // The agent whose Remove asks first, as every remove does; its answer and
   // any refusal show in the confirm.
   const [removing, setRemoving] = useState<SavedAgent | null>(null);
-  // Gone with the agent, and with the next save.
-  const warned = agents.find((a) => a.id === saved?.id);
   return (
     <>
-      {warned &&
-        saved?.warnings?.map((w) => (
-          <Notice key={w} kind="warn" className="ag-warned">
-            {`${warned.name}: ${w}`}
-          </Notice>
-        ))}
+      <SaveWarnings of={saved} />
       {agents.length === 0 && !reading && <p className="empty agents-empty">No agents yet.</p>}
       {agents.length > 0 && (
         <Rows label="Agents" columns={wide ? ['Access', 'Model', 'Plan'] : undefined}>

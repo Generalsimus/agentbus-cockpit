@@ -137,6 +137,33 @@ describe("what a save did to an agent's key", () => {
     expect(c.querySelector('[role="dialog"]')).toBeNull();
     expect(c.querySelector('.ag-warned')!.textContent).toBe(`${BUILDER.name}: ${words}`);
   });
+
+  it('a warning is said though the list could not be read again, and goes with its agent', async () => {
+    let down = false;
+    const s = service((call, body) => {
+      if (call === 'GET /agents' && down) return json({ error: 'busy' }, 503);
+      if (call === 'DELETE /agents/a_new') return json(null, 204);
+      if (call !== 'POST /agents') return undefined;
+      down = true;
+      return json({ ...BUILDER, ...body, id: 'a_new', name: 'Late', warnings: ['nothing is named old'] }, 201);
+    });
+    const c = await open('/agents');
+    await click(c.querySelector('.add-agent'));
+    await submit(c);
+    expect(c.querySelector('[data-agent="a_new"]')).toBeNull();
+    expect(c.querySelector('.ag-warned')!.textContent).toBe('Late: nothing is named old');
+    down = false;
+    s.agents = [BUILDER, { ...BUILDER, id: 'a_new', name: 'Late' }];
+    await back('/packages');
+    await back('/agents');
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await flushTurns();
+    await click(c.querySelector('[data-agent="a_new"] .act-remove'));
+    await flushTurns();
+    await click(c.querySelector('.confirm-go'));
+    await flushTurns();
+    expect(c.querySelector('.ag-warned')).toBeNull();
+  });
 });
 
 describe('the box, which is gone', () => {
@@ -344,7 +371,7 @@ describe('an agent added from a package', () => {
 
   const WARNED = { ...BUILDER, id: 'a_new', name: 'Builder 2', mode: 'copy' as const, policy: COPY_LINES, warnings: ['nothing is named old'] };
 
-  it('opens no window, and the Agents page says what the service warned of, with a link to its key', async () => {
+  it('opens no window; the warning is said there and on the Agents page, which links to its key', async () => {
     const s = service((call) => {
       if (call === 'GET /packages') return json({ packages: [PACKED] });
       if (call === 'GET /integrations') return json({ integrations: [] });
@@ -359,6 +386,7 @@ describe('an agent added from a package', () => {
     await flushTurns();
     expect(window.location.pathname).toBe('/packages');
     expect(c.querySelector('[role="dialog"]')).toBeNull();
+    expect(c.querySelector('.ag-warned')!.textContent).toBe('Builder 2: nothing is named old');
     await back('/agents');
     expect(c.querySelector('.ag-warned')!.textContent).toBe('Builder 2: nothing is named old');
     await click(c.querySelector('[data-agent="a_new"] .row-main, [data-agent="a_new"]'));
