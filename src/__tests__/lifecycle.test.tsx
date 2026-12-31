@@ -113,7 +113,7 @@ describe('Archive', () => {
     s.r.unmount();
   });
 
-  it('says that a Copy session's folder is cleaned up', async () => {
+  it('says that the folder of a Copy session is cleaned up', async () => {
     const s = await open({ row: { mode: 'copy' } });
     await click(s.btn());
     await flush();
