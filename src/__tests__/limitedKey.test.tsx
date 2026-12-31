@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { ApiKey } from '../data/apiKeys';
-import { CockpitEvent, DataSource, SavedAgent, SessionSummary } from '../types';
-import { click, ev, factsOf, flushTurns, liveReplay, render, shownSession, unmountAll, until } from './helpers';
+import { CockpitEvent, DataSource, RunnerInfo, SavedAgent, SessionSummary } from '../types';
+import { click, ev, factsOf, flushTurns, liveReplay, MachinesView, render, shownSession, unmountAll, until } from './helpers';
 
 const ROOT: ApiKey = { id: 'key_00000000000000a0', name: 'first key', policy: {}, version: 1, inherits: [] };
 const ALICE: ApiKey = { id: 'key_00000000000000a1', name: 'alice', policy: {}, version: 1, made_by: ROOT.id, inherits: [ROOT.id] };
@@ -122,5 +122,28 @@ describe('a model key', () => {
     expect(await usedBy(ROOT)).toBe('No agent');
     unmountAll();
     expect(await usedBy(ALICE)).toBeUndefined();
+  });
+});
+
+describe('a machine', () => {
+  const machine = (key_id?: string): RunnerInfo => ({
+    id: 'con_0123456789abcdef', name: 'laptop', role: 'runner', online: true, last_seen: '2026-12-31T07:00:00Z', labels: [], harnesses: [], folders: [], key_id,
+  });
+  const joined = (c: HTMLElement) => factsOf(c.querySelector('.rn-detail')!).get('Joined with')?.textContent;
+
+  it('says which key it joined with, by its name, with a link to it', async () => {
+    const c = await open('/machines', ALICE, {}, { listRunners: async () => [machine(BOB.id)] });
+    await click(c.querySelector('[data-runner]'));
+    expect(joined(c)).toBe(`bob, ${BOB.id}`);
+    expect(c.querySelector('.rn-detail a.key-link')!.getAttribute('href')).toBe(`/keys#${BOB.id}`);
+  });
+
+  it('gives the id of a key that is not listed, and no row where the service names none', async () => {
+    const r = await render(<MachinesView runners={[machine('key_00000000000000ff')]} error={null} keys={[BOB]} />);
+    await until(() => !!r.container.querySelector('.rn-detail'), 'the machine');
+    expect(joined(r.container)).toBe('key_00000000000000ff');
+    unmountAll();
+    const none = await render(<MachinesView runners={[machine()]} error={null} />);
+    expect(joined(none.container)).toBeUndefined();
   });
 });

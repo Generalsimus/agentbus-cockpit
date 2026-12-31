@@ -55,7 +55,7 @@ function kindOf(k: ApiKey): [React.FC, string] {
 
 // A key by its name, and an agent's by its agent: the service names that one
 // "agent <id>".
-const NO_NAMES = agentNames(undefined);
+export const NO_NAMES = agentNames(undefined);
 const keyName = (k: ApiKey, names: AgentNames) => {
   if (!k.agent) return k.name;
   const name = names.of(k.agent);
@@ -63,7 +63,7 @@ const keyName = (k: ApiKey, names: AgentNames) => {
 };
 
 // A key by its name and id, when the list has it; else its id.
-const named = (id: string, all: ApiKey[], names: AgentNames) => {
+export const keyNamed = (id: string, all: ApiKey[], names: AgentNames) => {
   const k = all.find((x) => x.id === id);
   return k ? `${keyName(k, names)}, ${k.id}` : id;
 };
@@ -428,7 +428,7 @@ const KeyFacts: React.FC<{ k: ApiKey; all: ApiKey[]; cost?: CostRow; names: Agen
       of={[
         ['Is', k.agent ? `${kindOf(k)[1]}. It has no value to copy.` : kindOf(k)[1]],
         ['Policy', <PolicyJson k={k} />],
-        ['Under', up.map((id) => <div key={id}>{named(id, all, names)}</div>)],
+        ['Under', up.map((id) => <div key={id}>{keyNamed(id, all, names)}</div>)],
         ['It made', made.map((x) => <div key={x.id}>{x.agent ? keyName(x, names) : `${x.name}, ${x.id}`}</div>)],
         ['Made', formatWhen(k.created)],
         ['Last used', formatWhen(k.last_used)],

@@ -29,7 +29,7 @@ import { IntegrationsPage } from './components/IntegrationsPage';
 import { TokensPage } from './components/TokensPage';
 import { ModelsPage } from './components/ModelsPage';
 import { PackagesPage } from './components/PackagesPage';
-import { ApiKeysApi, isRoot, listsEverySession } from './data/apiKeys';
+import { ApiKey, ApiKeysApi, isRoot, listsEverySession } from './data/apiKeys';
 import { isUnauthorized } from './data/connection';
 import { Again, UnsentText } from './data/unsent';
 import { AgentStatus, signInOf } from './components/SignInDot';
@@ -1477,6 +1477,20 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
     };
   }, [dataSource, foldersFor]);
   const pathOfFolder = useMemo(() => (picking ? folderPaths(allSessions ?? [], folders) : undefined), [picking, allSessions, folders]);
+  // The keys, for the name of the one each machine joined with.
+  const [joinedKeys, setJoinedKeys] = useState<ApiKey[]>([]);
+  const joinedWith = page === 'machines' ? [...new Set(runners.runners?.flatMap((r) => r.key_id ?? []))].sort().join(' ') : '';
+  useEffect(() => {
+    if (!joinedWith || !dataSource.listApiKeys) return;
+    let active = true;
+    dataSource.listApiKeys().then(
+      (list) => active && setJoinedKeys(list),
+      () => undefined // Its id stands there.
+    );
+    return () => {
+      active = false;
+    };
+  }, [dataSource, joinedWith]);
   const machineHomes = page === 'machines' && !!runners.runners?.some((r) => r.logins?.length);
   useEffect(() => {
     // API keys names each agent's key by its agent, Models who uses a key, and
@@ -2448,6 +2462,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
                 runners: runners.runners,
                 agents: savedAgents,
                 names,
+                keys: joinedKeys,
                 error: runners.error,
                 pending: runners.pending,
                 reload: runners.reload,

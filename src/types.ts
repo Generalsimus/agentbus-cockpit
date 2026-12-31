@@ -404,6 +404,9 @@ export interface RunnerInfo {
   role: string;
   // The machine's id, the same as id: a new session on it names it as machine.
   machine?: string;
+  // The key it joined with. Absent for one that joined before 0.8.0, and when the
+  // key may not read that key.
+  key_id?: string;
   // It asked control for work in the last minute.
   online: boolean;
   last_seen: string;

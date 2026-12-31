@@ -8,12 +8,14 @@ import { PendingMachine, RunnerInfo, SavedAgent } from '../types';
 import { formatAgo } from '../utils/format';
 import { Facts, InfoPanel, InfoPart } from './InfoPanel';
 import type { AgentNames } from '../data/agentNames';
+import type { ApiKey } from '../data/apiKeys';
 import { HomeLogins } from './HomeLogins';
 import { RunnersState } from './RunnersList';
 import { Button, SaveReset } from './Controls';
 import { ConfirmDialog } from './Dialog';
 import { MachineIcon, Status } from './Icons';
-import { Notice, WithCode } from './Notice';
+import { KeyLinks, Notice, WithCode } from './Notice';
+import { keyNamed, NO_NAMES } from './ApiKeys';
 import { Row, RowAction, Rows } from './Row';
 import { cantCheck, ineligibleWords, loginOf } from './SignInDot';
 import { machineName, reasonWords } from '../data/machines';
@@ -36,6 +38,8 @@ export interface MachinesProps extends RunnersState {
   // Names for the agent homes reported by each machine.
   agents?: SavedAgent[];
   names?: AgentNames;
+  // The keys, to name the one each machine joined with.
+  keys?: ApiKey[];
   // The turn list, when the service keeps a queue: its queued and running
   // turns. Undefined when it keeps none.
   queue?: { turns: ApiTurn[]; error: string | null; titleOf?: (session: string) => string | undefined };
@@ -88,6 +92,7 @@ export function useMachines(m: MachinesProps | undefined): { list: React.ReactNo
       r={shown}
       agents={m.agents}
       names={m.names}
+      keys={m.keys}
       loginsUnconfirmed={error !== null}
       onClose={close}
     />
@@ -401,9 +406,10 @@ const RunnerDetail: React.FC<{
   r: RunnerInfo;
   agents?: SavedAgent[];
   names?: AgentNames;
+  keys?: ApiKey[];
   loginsUnconfirmed: boolean;
   onClose: () => void;
-}> = ({ r, agents, names, loginsUnconfirmed, onClose }) => {
+}> = ({ r, agents, names, keys, loginsUnconfirmed, onClose }) => {
   return (
     <InfoPanel title={r.name} status={<MachineStatus r={r} />} sub="machine" onClose={onClose}>
     <div className="rn-detail" data-runner={r.id}>
@@ -458,6 +464,7 @@ const RunnerDetail: React.FC<{
             ['CPUs', r.inventory?.cpus],
             ['Labels', labelsOf(r)],
             ['Enrolled', r.enrolled && new Date(r.enrolled).toLocaleString()],
+            ['Joined with', r.key_id && <KeyLinks text={keyNamed(r.key_id, keys ?? [], names ?? NO_NAMES)} />],
             ['Machine', <code>{r.id}</code>],
           ]}
         />
