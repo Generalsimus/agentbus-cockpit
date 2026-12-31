@@ -12,7 +12,7 @@ import { goesWith } from '../data/tree';
 import { CockpitEvent, DataSource, SessionSummary } from '../types';
 import { click, ev, flush, liveReplay, render, until } from './helpers';
 
-const LOSES = 'Work in their scratch folders that was not pushed is lost, and unarchiving does not bring it back.';
+const LOSES = 'Work in their scratch folders that was not pushed is lost, unless another open session shares the folder. Unarchiving does not bring it back.';
 
 const row = (id: string, by?: string, more: Partial<SessionSummary> = {}) => ({ id, title: id, opened_by: by, ...more }) as SessionSummary;
 

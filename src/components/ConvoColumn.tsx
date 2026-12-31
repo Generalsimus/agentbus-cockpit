@@ -217,7 +217,7 @@ export const archiveLine = (place: SessionPlace) =>
     : 'It leaves the list. To bring it back, unarchive it.';
 
 // What those lose. The sessions are not on the screen, so the confirm says it.
-const GOES_LOSES = 'Work in their scratch folders that was not pushed is lost, and unarchiving does not bring it back.';
+const GOES_LOSES = 'Work in their scratch folders that was not pushed is lost, unless another open session shares the folder. Unarchiving does not bring it back.';
 
 // The open sessions an archive takes too, in the confirm. Without a count when
 // the cockpit may not hold all of them; undefined when there are none.
