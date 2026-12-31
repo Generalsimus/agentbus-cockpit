@@ -113,6 +113,19 @@ describe('New session and what its agent needs of a machine', () => {
     expect(pickedMachine()).toContain('box');
   });
 
+  it('a tool installed while the form is open: its machine is offered', async () => {
+    const now = [lead, { ...gemini, cannot_run_on: [] }];
+    const form = (list: SavedAgent[]) => (
+      <NewSessionDialog loadAgents={load} savedAgents={list} initialAgent="a_2" onStart={async () => {}} onClose={() => {}} folders={folders} machines={[mac]} />
+    );
+    const load = async () => [lead, gemini];
+    const r = await render(form([lead, gemini]));
+    expect(start().disabled).toBe(true);
+    await act(async () => r.root.render(form(now)));
+    expect(await offered()).toEqual(['mac']);
+    expect(start().disabled).toBe(false);
+  });
+
   it('when none can run it, says why in the words of the service, and Start is off', async () => {
     await open(gemini, [mac, air]);
     expect([...dialog().querySelectorAll('.form-warn')].map((n) => n.textContent)).toEqual([WHY_MAC, WHY_AIR]);

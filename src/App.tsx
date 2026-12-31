@@ -1486,6 +1486,9 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       active = false;
     };
   }, [dataSource, joinedWith]);
+  // Each machine and which report of it is read. An agent says where it cannot run by
+  // these reports, so the agents are read again when one changes: a tool installed.
+  const machineReports = runners.runners?.map((r) => `${r.id} ${r.generation ?? ''}`).sort().join('\n');
   const machineHomes = page === 'machines' && !!runners.runners?.some((r) => r.logins?.length);
   useEffect(() => {
     // API keys names each agent's key by its agent, Models who uses a key, and
@@ -1507,7 +1510,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
     return () => {
       active = false;
     };
-  }, [dataSource, agentsDialog, agentsKey, page, agentsChanges, machineHomes]);
+  }, [dataSource, agentsDialog, agentsKey, page, agentsChanges, machineHomes, machineReports]);
   // Read with the agents, so the secrets (each agent's key-set) are read at
   // the same moment; when an agent's form opens, also on Packages; and after a key
   // typed in it was saved or refused, so no older read undoes it.

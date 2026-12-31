@@ -217,6 +217,11 @@ export const NewSessionDialog: React.FC<NewSessionDialogProps> = ({
     };
   }, [loadAgents, loadHarnesses, known, knownHarnesses]);
 
+  // The agents read again while the form is open: where each can run may have changed.
+  useEffect(() => {
+    if (savedAgents) setAgents((cur) => cur && savedAgents);
+  }, [savedAgents]);
+
   // The form is drawn whole, once its agents are known: the agent's line and what
   // its mode offers are in it. It does not wait for the machines or the folders,
   // as a path can be typed meanwhile: their fields have their place from the start.

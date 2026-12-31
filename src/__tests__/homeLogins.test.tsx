@@ -373,6 +373,32 @@ describe('logins in an agent’s own home', () => {
     expect(rows()[0].cells[1].textContent).toContain('Logged in: yes');
   });
 
+  it('a tool installed on a machine: its login line comes with the report, and on return to the window', async () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, '', '/agents#a1');
+    let runner = { ...mac, generation: 1 };
+    let saved = { ...agent, cannot_run_on: [{ machine: mac.id, why: 'mac lacks the tool.' }] };
+    const { source, push } = liveReplay([], { listAgents: async () => [saved], readRunners: async () => ({ runners: [runner], pending: [], record: null }) });
+    const { container } = await render(<App dataSource={source} />);
+    const settle = async () => {
+      await act(async () => void (await vi.advanceTimersByTimeAsync(SETTLE_MS)));
+      await flush();
+    };
+    await settle();
+    expect(container.textContent).toContain('mac lacks the tool.');
+    saved = { ...agent, cannot_run_on: [] };
+    runner = { ...runner, generation: 2 };
+    await act(async () => push(ev({ kind: 'runner.reported', runner: 'mac' })));
+    await settle();
+    expect(container.textContent).not.toContain('mac lacks the tool.');
+    expect(rows()).toHaveLength(1);
+    saved = { ...agent, cannot_run_on: [{ machine: mac.id, why: 'mac lost the tool.' }] };
+    runner = { ...runner, generation: 3 };
+    await act(async () => void window.dispatchEvent(new Event('focus')));
+    await settle();
+    expect(container.textContent).toContain('mac lost the tool.');
+  });
+
   it('uses the runners response and updates an open agent on a new report and on return from the terminal', async () => {
     vi.useFakeTimers();
     window.history.replaceState(null, '', '/agents#a1');
