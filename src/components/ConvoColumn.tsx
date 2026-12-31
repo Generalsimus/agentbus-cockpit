@@ -216,11 +216,15 @@ export const archiveLine = (place: SessionPlace) =>
     ? 'It leaves the list, and its scratch files are lost, unless another open session shares them. To bring it back, unarchive it.'
     : 'It leaves the list. To bring it back, unarchive it.';
 
+// What those lose. The sessions are not on the screen, so the confirm says it.
+const GOES_LOSES = 'Work in their scratch folders that was not pushed is lost, and unarchiving does not bring it back.';
+
 // The open sessions an archive takes too, in the confirm. Without a count when
 // the cockpit may not hold all of them; undefined when there are none.
 export function goesWithLine(n: number, whole: boolean): string | undefined {
-  if (!whole) return `Any open ${SESSION} it opened goes with it.`;
-  return n === 0 ? undefined : n === 1 ? `1 ${SESSION} it opened goes with it.` : `${n} ${SESSIONS} it opened go with it.`;
+  if (!whole) return `Any open ${SESSION} it opened goes with it. ${GOES_LOSES}`;
+  if (n === 0) return undefined;
+  return `${n === 1 ? `1 ${SESSION} it opened goes` : `${n} ${SESSIONS} it opened go`} with it. ${GOES_LOSES}`;
 }
 
 // What Archive or Unarchive does, on hover.

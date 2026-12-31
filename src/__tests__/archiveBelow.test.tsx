@@ -12,6 +12,8 @@ import { goesWith } from '../data/tree';
 import { CockpitEvent, DataSource, SessionSummary } from '../types';
 import { click, ev, flush, liveReplay, render, until } from './helpers';
 
+const LOSES = 'Work in their scratch folders that was not pushed is lost, and unarchiving does not bring it back.';
+
 const row = (id: string, by?: string, more: Partial<SessionSummary> = {}) => ({ id, title: id, opened_by: by, ...more }) as SessionSummary;
 
 // The service's own test tree (store/archive_test.go).
@@ -47,9 +49,9 @@ describe('the open sessions below', () => {
 
   it('says it in one line, with no number it cannot be sure of', () => {
     expect(goesWithLine(0, true)).toBeUndefined();
-    expect(goesWithLine(1, true)).toBe('1 session it opened goes with it.');
-    expect(goesWithLine(3, true)).toBe('3 sessions it opened go with it.');
-    expect(goesWithLine(3, false)).toBe('Any open session it opened goes with it.');
+    expect(goesWithLine(1, true)).toBe('1 session it opened goes with it. ' + LOSES);
+    expect(goesWithLine(3, true)).toBe('3 sessions it opened go with it. ' + LOSES);
+    expect(goesWithLine(3, false)).toBe('Any open session it opened goes with it. ' + LOSES);
   });
 });
 
@@ -154,12 +156,12 @@ describe('the archive on screen', () => {
     const s = await open(vi.fn(() => new Promise<void>((ok) => (answer = ok))));
     await click(s.btn());
     await flush();
-    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('2 sessions it opened go with it.');
+    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('2 sessions it opened go with it. ' + LOSES);
     await click(s.ask()!.querySelector('.confirm-go'));
     expect(s.card('p')).toBeNull();
     expect(s.card('q')).not.toBeNull();
     // The confirm still says what it asked.
-    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('2 sessions it opened go with it.');
+    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('2 sessions it opened go with it. ' + LOSES);
     await act(async () => answer());
     await flush();
     expect(s.ask()).toBeNull();
@@ -178,7 +180,7 @@ describe('the archive on screen', () => {
     await flush();
     expect(s.card('p')).not.toBeNull();
     expect(s.ask()!.querySelector('.confirm-refused')!.textContent).toBe('not yours to archive');
-    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('2 sessions it opened go with it.');
+    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('2 sessions it opened go with it. ' + LOSES);
     s.r.unmount();
   });
 
@@ -202,7 +204,7 @@ describe('the archive on screen', () => {
     await act(async () => s.push(ev({ session: 'b', kind: 'session.archived', archive_why: 'message' })));
     await click(s.btn());
     await flush();
-    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('1 session it opened goes with it.');
+    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('1 session it opened goes with it. ' + LOSES);
     s.r.unmount();
   });
 
@@ -225,7 +227,7 @@ describe('the archive on screen', () => {
     // b came back too, with no event heard: the list has the last word.
     await click(s.btn());
     await flush();
-    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('1 session it opened goes with it.');
+    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('1 session it opened goes with it. ' + LOSES);
     s.r.unmount();
   });
 
@@ -235,7 +237,7 @@ describe('the archive on screen', () => {
     const s = await open(vi.fn(), { listApiKeys: async () => [], ownApiKey: async () => key, createApiKey: no, updateApiKey: no, apiKeyMade: no, listKeySignIns: no, endKeySignIn: no } as Partial<DataSource>);
     await click(s.btn());
     await flush();
-    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('Any open session it opened goes with it.');
+    expect(s.ask()!.querySelector('.goes-with')!.textContent).toBe('Any open session it opened goes with it. ' + LOSES);
     s.r.unmount();
   });
 
