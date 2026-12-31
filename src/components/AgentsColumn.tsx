@@ -9,7 +9,7 @@ import { EndKeyDialog } from './KeyEnds';
 import { CopyButton } from './Icons';
 import { Facts, InfoPanel, InfoPart, LongText } from './InfoPanel';
 import { HomeLogins } from './HomeLogins';
-import { Notice } from './Notice';
+import { KeyLinks, Notice } from './Notice';
 import { PageFrame } from './PageFrame';
 import { Row, RowAction, Rows } from './Row';
 import { agentHome, loginOfAgent } from '../data/agentHome';
@@ -26,6 +26,8 @@ interface AgentsListProps {
   agents: SavedAgent[];
   // The first read of them has not answered.
   reading?: boolean;
+  // The one saved last, with what the service warned of in its reply.
+  saved?: SavedAgent | null;
   // Picks one, or lets it go when it is the one picked.
   selectedAgentId?: string | null;
   onSelectAgent?: (agentId: string) => void;
@@ -53,6 +55,7 @@ interface AgentsListProps {
 const AgentsList: React.FC<AgentsListProps & { wide?: boolean }> = ({
   agents,
   reading,
+  saved,
   selectedAgentId,
   onSelectAgent,
   onEditAgent,
@@ -68,8 +71,16 @@ const AgentsList: React.FC<AgentsListProps & { wide?: boolean }> = ({
   // The agent whose Remove asks first, as every remove does; its answer and
   // any refusal show in the confirm.
   const [removing, setRemoving] = useState<SavedAgent | null>(null);
+  // Gone with the agent, and with the next save.
+  const warned = agents.find((a) => a.id === saved?.id);
   return (
     <>
+      {warned &&
+        saved?.warnings?.map((w) => (
+          <Notice key={w} kind="warn" className="ag-warned">
+            {`${warned.name}: ${w}`}
+          </Notice>
+        ))}
       {agents.length === 0 && !reading && <p className="empty agents-empty">No agents yet.</p>}
       {agents.length > 0 && (
         <Rows label="Agents" columns={wide ? ['Access', 'Model', 'Plan'] : undefined}>
@@ -163,7 +174,11 @@ const AgentPane: React.FC<{ agent: SavedAgent; onClose: () => void; unconfirmed?
           ['Model', a.model],
           ['Plan', plan.map((p) => <div key={p.window}>{planLine(p, now)}</div>)],
           ['Package', a.from && `${a.from.package} v${a.from.version}`],
-          ['Its key', a.key_id && <code>{a.key_id}</code>],
+          ['Its key', a.key_id && (
+            <code>
+              <KeyLinks text={a.key_id} />
+            </code>
+          )],
           ['Made', formatWhen(a.created)],
           ['Changed', formatWhen(a.updated)],
           [

@@ -106,7 +106,7 @@ afterEach(() => {
 });
 
 describe("what a save did to an agent's key", () => {
-  it('a new Copy agent is sent with no policy, and the lines its key got are shown, with a link to it', async () => {
+  it('a new Copy agent is sent with no policy, and no window tells of the lines its key got', async () => {
     const pkg = { kind: 'agent', package: 'worker', title: 'Worker', version: 1, spec: { name: 'Worker', harness: 'claude', access: 'subscription', mode: 'copy' } };
     const s = service((call) => (call === 'GET /packages' ? json({ packages: [CLAUDE, pkg] }) : call === 'GET /packages/agent/worker' ? json(pkg) : undefined));
     const c = await open('/agents');
@@ -116,11 +116,8 @@ describe("what a save did to an agent's key", () => {
     await submit(c);
     const body = sent(s, 'POST /agents')[0].body!;
     expect(body).toEqual({ from: { package: 'worker' } });
-    expect(c.querySelector('.agent-saved .key-policy')!.textContent).toContain('May not change permissions or apply workspace.');
-    await follow(c.querySelector('.agent-saved .key-link'));
-    expect(window.location.pathname + window.location.hash).toBe(`/keys#${OWN.id}`);
-    await back('/agents');
     expect(c.querySelector('[role="dialog"]')).toBeNull();
+    expect(c.querySelector('.ag-warned')).toBeNull();
   });
 
   it('a new Direct agent, whose key lost nothing, just closes the form', async () => {
@@ -137,9 +134,8 @@ describe("what a save did to an agent's key", () => {
     const c = await open('/agents');
     await click(c.querySelector('[data-agent="a_b"] .act-edit'));
     await submit(c);
-    expect(c.querySelector('.agent-saved .form-warn')!.textContent).toBe(words);
-    await click(c.querySelector('.saved-done'));
     expect(c.querySelector('[role="dialog"]')).toBeNull();
+    expect(c.querySelector('.ag-warned')!.textContent).toBe(`${BUILDER.name}: ${words}`);
   });
 });
 
@@ -346,23 +342,33 @@ describe('nothing typed is lost', () => {
 describe('an agent added from a package', () => {
   const PACKED = { kind: 'agent', package: 'builder', title: 'Builder', summary: 'Builds.', version: 1, source: 'builtin', needs: {} };
 
-  it('shows the lines its key got on the Packages page, where the add leaves you', async () => {
-    service((call) => {
+  const WARNED = { ...BUILDER, id: 'a_new', name: 'Builder 2', mode: 'copy' as const, policy: COPY_LINES, warnings: ['nothing is named old'] };
+
+  it('opens no window, and the Agents page says what the service warned of, with a link to its key', async () => {
+    const s = service((call) => {
       if (call === 'GET /packages') return json({ packages: [PACKED] });
       if (call === 'GET /integrations') return json({ integrations: [] });
-      if (call === 'POST /agents') return json({ ...BUILDER, id: 'a_new', mode: 'copy', policy: COPY_LINES }, 201);
+      if (call === 'POST /agents') {
+        s.agents = [BUILDER, WARNED];
+        return json(WARNED, 201);
+      }
       return undefined;
     });
     const c = await open('/packages');
     await click(c.querySelector('[data-package="agent/builder"] .pkg-add'));
     await flushTurns();
     expect(window.location.pathname).toBe('/packages');
-    expect(c.querySelector('.agent-saved')!.textContent).toContain('May not change permissions');
+    expect(c.querySelector('[role="dialog"]')).toBeNull();
+    await back('/agents');
+    expect(c.querySelector('.ag-warned')!.textContent).toBe('Builder 2: nothing is named old');
+    await click(c.querySelector('[data-agent="a_new"] .row-main, [data-agent="a_new"]'));
+    await follow(c.querySelector('.info-panel .key-link'));
+    expect(window.location.pathname + window.location.hash).toBe(`/keys#${WARNED.key_id}`);
   });
 
-  it('shows the lines its key got though its page was left before the answer, and moves nobody', async () => {
+  it('says the warning though its page was left before the answer, and moves nobody', async () => {
     let answer: (r: Response) => void = () => undefined;
-    service((call) => {
+    const s = service((call) => {
       if (call === 'GET /packages') return json({ packages: [PACKED] });
       if (call === 'GET /integrations') return json({ integrations: [] });
       if (call === 'POST /agents') return new Promise<Response>((r) => (answer = r));
@@ -371,11 +377,13 @@ describe('an agent added from a package', () => {
     const c = await open('/packages');
     await click(c.querySelector('[data-package="agent/builder"] .pkg-add'));
     await back('/map');
-    await act(async () => answer(json({ ...BUILDER, id: 'a_new', mode: 'copy', policy: COPY_LINES }, 201)));
+    s.agents = [BUILDER, WARNED];
+    await act(async () => answer(json(WARNED, 201)));
     await flushTurns();
     expect(window.location.pathname).toBe('/map');
     await back('/agents');
-    expect(c.querySelector('.agent-saved')!.textContent).toContain('May not change permissions');
+    expect(c.querySelector('[role="dialog"]')).toBeNull();
+    expect(c.querySelector('.ag-warned')!.textContent).toBe('Builder 2: nothing is named old');
   });
 });
 

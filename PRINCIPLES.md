@@ -25,6 +25,20 @@ it, never above.
 
 No info icon, no line under each field, and nothing said twice.
 
+**A window opens only to create something:** a session, an agent, a key,
+a tool, an automation or a run of one, a feedback report. A step of that
+belongs to it, such as choosing the folder, or a new key shown once.
+Everything else is said and done where the thing is:
+
+1. A save that worked closes its form. The row shows the result.
+2. A warning from a save stands above the list, with the thing's name.
+3. Details open in the right pane.
+4. A question before a removal is asked in the row, with what is lost.
+5. An edit is made on the thing's own page.
+
+Points 4 and 5 are not built yet: removals and the agent's edit still
+open a window. No new window of that kind is added.
+
 References are in `~/Sites/agentbus-framework/_references` (`ref/`
 below); the new ones are in `ref/frontend/`.
 

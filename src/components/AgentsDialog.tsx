@@ -3,7 +3,7 @@ import { AgentKey, notListed, useAgentKey } from './ApiKeys';
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Button, Combo, ComboChoice, FieldLabel, Seg, Select } from "./Controls";
 import { Dialog, DialogActions, DialogBody } from "./Dialog";
-import { KeyLinks, Loading, Notice, WithCode } from "./Notice";
+import { Loading, Notice, WithCode } from "./Notice";
 import { accessHelp, accessLabel, AGENT_HELP, harnessName, KEPT, PRODUCT } from "../words";
 import { loginToBe } from "../data/agentHome";
 import { AccessOption, AgentFields, Harness, ModelList, RunnerInfo, SavedAgent, SecretStatus } from "../types";
@@ -848,32 +848,6 @@ export const AgentsDialog: React.FC<AgentsDialogProps> = ({
     </Dialog>
   );
 };
-
-// Whether the reply to a save says more than that it was saved: lines on the
-// agent's key, or a warning.
-export const saysMore = (a: SavedAgent) => !!(a.warnings?.length || a.policy?.allow || a.policy?.forbid?.length);
-
-// AgentSaved is what that reply says, after the form has closed.
-export const AgentSaved: React.FC<{ agent: SavedAgent; onClose: () => void }> = ({ agent, onClose }) => (
-  <Dialog title={`${agent.name} saved`} onClose={onClose} className="agent-form agent-saved">
-    <div className="nd-field">
-      <FieldLabel name="Its key" />
-      <span className="nd-note key-policy">
-        {agent.policy && policyWords(agent.policy).join(" ")} {agent.key_id && <KeyLinks text={agent.key_id} />}
-      </span>
-    </div>
-    {agent.warnings?.map((w) => (
-      <Notice key={w} kind="warn">
-        {w}
-      </Notice>
-    ))}
-    <DialogActions cancel={false}>
-      <Button kind="primary" className="saved-done" onClick={onClose}>
-        Done
-      </Button>
-    </DialogActions>
-  </Dialog>
-);
 
 // What is wrong with the tool's own login, for an agent whose turns use it, as the
 // machines report it, with how to put it right. Nothing while it is logged in on one, or a machine has not said yet. fault:

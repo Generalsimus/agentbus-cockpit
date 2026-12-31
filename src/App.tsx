@@ -5,7 +5,7 @@ import rawSessionsJsonl from '../testdata/sessions-v0.jsonl?raw';
 import { AgentsColumn, AgentsPage } from './components/AgentsColumn';
 import type { FootProps } from './components/ColumnFoot';
 import { ConvoColumn, messageKey, Pending, PendingUpdate, QueuedRow, UnseenSession } from './components/ConvoColumn';
-import { AgentDraft, AgentSaved, AgentsDialog, agentTip, saysMore } from './components/AgentsDialog';
+import { AgentDraft, AgentsDialog, agentTip } from './components/AgentsDialog';
 import { AppsPage, AppsApi } from './components/AppsPage';
 import { MachinesPage } from './components/MachinesPage';
 import { MapPage } from './components/MapPage';
@@ -515,13 +515,8 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   // page, not saved yet: kept while another page is open.
   const agentDraft = useRef<AgentDraft | null>(null);
   const lineDrafts = useRef<LineDrafts>(new Map());
-  // The agent just saved, while there is something to say about its key.
+  // The agent saved last: what the service warned of is said above the agents.
   const [savedAgent, setSavedAgent] = useState<SavedAgent | null>(null);
-  const noteSaved = (a: SavedAgent) => saysMore(a) && setSavedAgent(a);
-  // Its key opened from it: it has said what it had to.
-  useEffect(() => {
-    if (page === 'keys') setSavedAgent(null);
-  }, [page]);
   // Moves when the saved agents changed, by anyone: they are read again.
   const [agentsChanges, setAgentsChanges] = useState(0);
   // The saved agents: the rows of the Agents column, the picker beside Send
@@ -2291,7 +2286,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   // The page of its own on screen, if any. A source without the page's
   // routes shows the cockpit at that address instead.
   // A page of its own counts as a dialog: Esc leaves the cockpit under it as it is.
-  dialogOpenRef.current = newSession !== null || agentsDialog !== null || savedAgent !== null || pageShown;
+  dialogOpenRef.current = newSession !== null || agentsDialog !== null || pageShown;
 
   // Esc first leaves a focused text box, then collapses an open row in the
   // turn panel, then closes the panel. The panel's Session and Turn links
@@ -2331,6 +2326,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   const agentsProps = {
     foot,
     agents: savedAgents ?? [],
+    saved: savedAgent,
     reading: !!dataSource.listAgents && !savedAgents && !agentsFailed,
     onAddAgent: canKeepAgents ? () => setAgentsDialog({}) : undefined,
     onEditAgent: canKeepAgents && dataSource.updateAgent ? (a: SavedAgent) => setAgentsDialog({ edit: a }) : undefined,
@@ -2345,9 +2341,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   const agentsColumn = () => <AgentsColumn {...agentsProps} />;
   // The agent dialog, opened by the Agents column's New and Edit: drawn on
   // the cockpit, the map, the Agents page and the Packages page alike.
-  const agentsDialogEl = savedAgent ? (
-    <AgentSaved agent={savedAgent} onClose={() => setSavedAgent(null)} />
-  ) : agentsDialog && canKeepAgents && (
+  const agentsDialogEl = agentsDialog && canKeepAgents && (
     <AgentsDialog
       loadHarnesses={loadHarnesses}
       createAgent={(f) => dataSource.createAgent!(f)}
@@ -2370,7 +2364,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
       edit={agentsDialog.edit}
       kept={agentDraft}
       keys={keysApi}
-      onChanged={noteSaved}
+      onChanged={setSavedAgent}
       stale={agentsDialog.stale}
       machines={runners.runners ?? undefined}
       onClose={() => {
@@ -2447,7 +2441,7 @@ const Screens: React.FC<AppProps & { page: Page; goPage: (to: Page, hash?: strin
   if (pageShown && page === 'packages') {
     return (
       <>
-        <PackagesPage {...foot} source={dataSource} onAgent={noteSaved} />
+        <PackagesPage {...foot} source={dataSource} onAgent={setSavedAgent} />
         {agentsDialogEl}
       </>
     );
