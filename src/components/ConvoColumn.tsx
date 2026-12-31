@@ -209,22 +209,14 @@ interface ConvoColumnProps {
   hidden?: boolean;
 }
 
-// What an archive does and how it comes back, in the line its confirm says. A
-// session with no folder loses its scratch files.
-export const archiveLine = (place: SessionPlace) =>
-  place === 'none'
-    ? 'It leaves the list, and its scratch files are lost, unless another open session shares them. To bring it back, unarchive it.'
-    : 'It leaves the list. To bring it back, unarchive it.';
-
-// What those lose. The sessions are not on the screen, so the confirm says it.
-const GOES_LOSES = 'Work in their scratch folders that was not pushed is lost, unless another open session shares the folder. Unarchiving does not bring it back.';
-
-// The open sessions an archive takes too, in the confirm. Without a count when
-// the cockpit may not hold all of them; undefined when there are none.
-export function goesWithLine(n: number, whole: boolean): string | undefined {
-  if (!whole) return `Any open ${SESSION} it opened goes with it. ${GOES_LOSES}`;
-  if (n === 0) return undefined;
-  return `${n === 1 ? `1 ${SESSION} it opened goes` : `${n} ${SESSIONS} it opened go`} with it. ${GOES_LOSES}`;
+// What an archive does and how it comes back, in the line its confirm says. n is how
+// many open sessions it started, which go with it; not whole when the cockpit may not
+// hold all of them. A session in its own folder of the person's has nothing cleaned up.
+export function archiveLine(place: SessionPlace, n = 0, whole = true): string {
+  const many = !whole || n > 0;
+  const below = !whole ? ` and any open ${SESSION} it started` : n > 0 ? ` and the ${n === 1 ? SESSION : `${n.toLocaleString('en-US')} ${SESSIONS}`} it started` : '';
+  const cleaned = many || place !== 'direct' ? ` Temporary folders ${PRODUCT} made for ${many ? 'them' : 'it'} are cleaned up, so push any work you want to keep.` : '';
+  return `Archiving hides this ${SESSION}${below}. ${many ? 'Their' : 'Its'} history stays, and you can unarchive ${many ? 'any of them' : 'it'} later.${cleaned} Your own folders are never touched.`;
 }
 
 // What Archive or Unarchive does, on hover.
@@ -1864,23 +1856,13 @@ export const ConvoColumn: React.FC<ConvoColumnProps> = ({
   // calls and how it continued are in the panel, so opening a turn never
   // makes the chat move. An error line is the exception: it stays on its turn.
 
-  const below = askArchive ? goesWithLine(goesWith?.length ?? 0, askArchive.every) : undefined;
   return (
     <main id="convo" data-session={session.id}>
       {askArchive && onArchiveSession && (
         <ConfirmDialog
           className="archive-ask"
           title={`Archive this ${SESSION}?`}
-          line={
-            below ? (
-              <>
-                <p>{archiveLine(place)}</p>
-                <p className="goes-with">{below}</p>
-              </>
-            ) : (
-              archiveLine(place)
-            )
-          }
+          line={archiveLine(place, goesWith?.length, askArchive.every)}
           action="Archive"
           busyAction="Archiving…"
           onConfirm={() => onArchiveSession(session.id, true)}
