@@ -1,7 +1,7 @@
 import React from 'react';
 import { AgentNames, agentNames } from '../data/agentNames';
 import { homeLoginOf, homeLoginState, matchesHomeLogin } from '../data/agentHome';
-import { reasonWords } from '../data/machines';
+import { machinesFor, reasonWords, whyOnNone } from '../data/machines';
 import type { RunnerHomeLogin, RunnerInfo, SavedAgent } from '../types';
 import { harnessName } from '../words';
 import { CopyButton } from './Icons';
@@ -12,7 +12,7 @@ type Props =
   | { machine: RunnerInfo; agents?: SavedAgent[]; names?: AgentNames; unconfirmed?: boolean };
 
 // Whether an agent's own tool is logged in, in the agent's home: on an agent's
-// page a line for each machine, on a machine's page a line for each agent. An
+// page a line for each machine it can run on, or why there is none, on a machine's page a line for each agent. An
 // agent can run on a machine that has not probed its home yet. In the other
 // direction only the machine's report says which homes are there. It reports every
 // tool, so one that is not its agent's own is left out. Of an agent that is
@@ -20,7 +20,8 @@ type Props =
 export const HomeLogins: React.FC<Props> = (props) => {
   const byMachine = 'agent' in props;
   const title = 'Logins';
-  const machines = byMachine ? props.machines : undefined;
+  const machines = byMachine ? props.machines && machinesFor(props.agent, props.machines) : undefined;
+  const whyNone = byMachine ? whyOnNone(props.agent, props.machines ?? []) : [];
   const names = byMachine ? undefined : (props.names ?? agentNames(props.agents));
   const reports = byMachine ? [] : (props.machine.logins ?? []);
   const homes = reports.flatMap((l, i): { id: string; report?: RunnerHomeLogin }[] => {
@@ -32,7 +33,9 @@ export const HomeLogins: React.FC<Props> = (props) => {
   if (!byMachine && !homes.length) return null;
   return (
     <InfoPart title={title}>
-      {byMachine && !machines?.length ? (
+      {whyNone.length > 0 ? (
+        whyNone.map((why) => <div key={why}>{why}</div>)
+      ) : byMachine && !machines?.length ? (
         <span className="dim">Login not known{machines && ' · no machines reported'}</span>
       ) : (
         <table className="grid home-logins" aria-label={title}>

@@ -541,6 +541,9 @@ export interface SavedAgent extends Omit<AgentFields, 'mode'> {
   // words (0.7.3).
   ready?: boolean;
   why?: string;
+  // Each machine it cannot run on, and why in the service's words (0.8.0).
+  // Absent: none, or the service does not say.
+  cannot_run_on?: { machine: string; why: string }[];
 }
 
 // POST /api/v0/turns: a saved agent and a folder, with the first message.
